@@ -35,8 +35,14 @@ export interface Theme {
   note: string;
   /** Lesson marks, the lesson's target ring, the Diagonal lines and the calendar's stamps and today ring, where `accent` is too faint on the cells and keys (default `accent`). */
   mark?: string;
-  /** Digits on the selected cell, where `sel` is bright. */
+  /** Digits on the selected cell, where `sel` is bright (and, with `invertLines`, on its row and column). */
   selText?: string;
+  /** The player's digits on those cells, when they differ from `selText`. */
+  selPlayer?: string;
+  /** The picked cell's whole row and column take `sel` and `selText`, not just the cell (Black & White). */
+  invertLines?: boolean;
+  /** No colour anywhere: relic cards and emblems are drawn in greys (Black & White). */
+  grey?: boolean;
   /** A glow behind the digits. */
   glow?: string;
   /** A drop shadow offset under the board, panel and keys (Paper, Pixel, Garden). */
@@ -62,6 +68,13 @@ export const THEMES: Record<StyleId, Theme> = {
     cell: 0xfffaf3, peer: 0xfde6d2, same: 0xf9c9a4, sel: 0xffd060, done: 0xe0f0e1, wrongBg: 0xc9503a,
     given: '#3b3a5a', player: '#b8432a', wrong: '#ffffff', note: '#5e5e7c', shadow: { color: 0xd9a488, dy: 7 },
     panel: 0xfffaf3, panelAlpha: 1, panelLine: 0xf0d2bd, text: '#3b3a5a', accent: '#b8432a', key: 0xfdeee2, keyLine: 0xe9cbb4, keyText: '#3b3a5a', heart: '#c9503a',
+  },
+  mono: {
+    font: sans, bold: true, italicPlayer: true, bg: [0xffffff, 0xeeeeee], line: 0x6a6a6a, thin: 1.5, thick: 4, frame: 4, radius: 0, cellRadius: 0,
+    cell: 0xffffff, peer: 0xe2e2e2, same: 0xbdbdbd, sel: 0x000000, done: 0xf0f0f0, wrongBg: 0x6e6e6e,
+    given: '#000000', player: '#4a4a4a', wrong: '#ffffff', note: '#4f4f4f', selText: '#ffffff', selPlayer: '#cfcfcf', invertLines: true, grey: true,
+    shadow: { color: 0x000000, dy: 4, dx: 4 },
+    panel: 0xffffff, panelAlpha: 1, panelLine: 0x000000, text: '#000000', accent: '#000000', key: 0xffffff, keyLine: 0x000000, keyText: '#000000', heart: '#000000',
   },
   garden: {
     font: sans, bold: true, bg: [0xa6d47a, 0x5f9a3e], line: 0x5a3a1e, thin: 3, thick: 6, frame: 8, radius: 8, cellRadius: 5,
@@ -136,4 +149,10 @@ const luminance = (color: number) => {
 export const contrast = (a: number, b: number) => {
   const [x, y] = [luminance(a), luminance(b)];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
+/** A colour as the grey of the same lightness, for Black & White. */
+export const greyOf = (color: number) => {
+  const v = Math.round(255 * Math.min(1, 1.055 * luminance(color) ** (1 / 2.4) - 0.055));
+  return (v << 16) | (v << 8) | v;
 };

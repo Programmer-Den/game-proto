@@ -18,7 +18,7 @@ import { formatDate, formatNumber } from '../../../../shared/i18n';
 import { t, type TextKey } from '../i18n';
 import { checkTrophies } from '../trophies/check';
 import { layoutFor, UI_DEPTH, WIDE, type Layout } from './layout';
-import { contrast, hex, THEMES, type Theme } from './themes';
+import { contrast, greyOf, hex, THEMES, type Theme } from './themes';
 
 /** Game time as minutes and seconds, like 2:05. */
 const clock = (ms: number) => {
@@ -460,6 +460,10 @@ export class GameScene extends Phaser.Scene {
         for (let x = -w; x < 2 * w; x += 80) g.lineBetween(x0 + w / 2 + (x - w / 2) * 0.2, y0 + h - 160, x0 + x, y0 + h);
         for (const dy of [150, 135, 115, 88, 50, 0]) g.lineBetween(x0, y0 + h - dy, x0 + w, y0 + h - dy);
         break;
+      case 'mono':
+        // Newsprint: a fine dot screen, darker towards the bottom.
+        for (let y = 6; y < h; y += 12) for (let x = (y / 12) % 2 ? 12 : 6; x < w; x += 12) g.fillStyle(0x000000, 0.04 + 0.08 * (y / h)).fillCircle(x0 + x, y0 + y, 1.4);
+        break;
       case 'almanac':
         // A wall calendar: faint day squares over the wall and a spiral binding along the top.
         g.lineStyle(1, 0x2c3e50, 0.08);
@@ -524,6 +528,8 @@ export class GameScene extends Phaser.Scene {
     const edge = (a: number, b: number) => (boxOf(p, a) !== boxOf(p, b) ? th.thick / 2 : th.thin / 2);
     const marks = new Set<number>(lesson && s.phase !== 'solved' ? lesson.marks : []);
     const mark = hex(th.mark ?? th.accent);
+    // Black & White turns the picked cell's whole row and column over: black, with white digits.
+    const inverted = (i: number) => i === sel || (!!th.invertLines && sel >= 0 && (Math.floor(i / size) === Math.floor(sel / size) || i % size === sel % size));
     for (let i = 0; i < size * size; i++) {
       const r = Math.floor(i / size);
       const c = i % size;
@@ -539,7 +545,8 @@ export class GameScene extends Phaser.Scene {
       const wrong = (s.values[i] !== 0 && !isRight(s, i)) || clash.has(i);
       const base = th.boxes ? th.boxes[boxOf(p, i) % th.boxes.length] : th.cell;
       g.fillStyle(base, 1).fillRoundedRect(cx, cy, w, h, th.cellRadius);
-      const tint = wrong ? th.wrongBg : i === sel ? th.sel : selValue && s.values[i] === selValue ? th.same : peers.has(i) ? th.peer : done.has(i) ? th.done : -1;
+      const flip = inverted(i);
+      const tint = wrong ? th.wrongBg : flip ? th.sel : selValue && s.values[i] === selValue ? th.same : peers.has(i) ? th.peer : done.has(i) ? th.done : -1;
       if (tint >= 0) {
         // Over Stained Glass's boxes the tints are washes, stronger for the same digit than for peers.
         const alpha = th.boxes && i !== sel && !wrong ? (tint === th.same ? 0.32 : tint === th.done ? 0.22 : 0.16) : 1;
@@ -557,10 +564,10 @@ export class GameScene extends Phaser.Scene {
       const v = s.values[i];
       const text = this.digits[i];
       if (v) {
-        const color = wrong ? th.wrong : i === sel && th.selText ? th.selText : p.givens[i] ? th.given : th.player;
-        const fontStyle = th.bold ? 'bold' : th.italicPlayer && !p.givens[i] ? 'italic' : '';
+        const color = wrong ? th.wrong : flip && th.selText ? (p.givens[i] ? th.selText : th.selPlayer ?? th.selText) : p.givens[i] ? th.given : th.player;
+        const fontStyle = [th.bold ? 'bold' : '', th.italicPlayer && !p.givens[i] ? 'italic' : ''].join(' ').trim();
         const glowColor = th.glow === 'auto' ? color : th.glow ?? '#000';
-        const blur = th.glow && !(i === sel && th.selText) ? 10 : 0;
+        const blur = th.glow && !(flip && th.selText) ? 10 : 0;
         // Restyling re-renders the text's canvas, so only do it when the style really changed.
         const styleKey = `${th.font}|${fontSize}|${fontStyle}|${color}|${glowColor}|${blur}`;
         text.setText(String(v)).setPosition(cx + w / 2, cy + h / 2 + (th.font.includes('Courier') ? 1 : 0)).setVisible(true);
@@ -574,7 +581,7 @@ export class GameScene extends Phaser.Scene {
         const note = this.noteTexts[i];
         const noteSize = Math.round(cs * 0.24);
         // On the picked cell the notes take the digits' colour, as `sel` is the boldest tint.
-        const noteColor = i === sel ? (th.selText ?? th.given) : th.note;
+        const noteColor = flip ? (th.selText ?? th.given) : th.note;
         const noteKey = `${th.font}|${noteSize}|${noteColor}|${w - 6}`;
         note.setText(marks.join(' ')).setPosition(cx + 4, cy + 3 + (sumAt.has(i) ? sumSize : 0)).setVisible(true);
         if (note.getData('styleKey') !== noteKey) {
@@ -582,14 +589,15 @@ export class GameScene extends Phaser.Scene {
           note.setData('styleKey', noteKey);
         }
       }
-      if (p.cages) this.drawCage(g, i, cageOf, cx, cy, w, h, x + c * cs, y + r * cs, cs);
+      if (p.cages) this.drawCage(g, i, cageOf, cx, cy, w, h, x + c * cs, y + r * cs, cs, flip && th.invertLines ? th.selText! : th.given);
       const sum = sumAt.get(i);
       if (sum !== undefined) {
         const label = this.sumTexts[cageOf.get(i)!];
-        const sumKey = `${th.font}|${sumSize}|${th.given}`;
+        const sumColor = flip && th.invertLines ? th.selText! : th.given;
+        const sumKey = `${th.font}|${sumSize}|${sumColor}`;
         label.setText(String(sum)).setPosition(cx + 3, cy + 1).setVisible(true);
         if (label.getData('styleKey') !== sumKey) {
-          label.setStyle({ fontFamily: th.font, fontSize: `${sumSize}px`, color: th.given, fontStyle: 'bold' });
+          label.setStyle({ fontFamily: th.font, fontSize: `${sumSize}px`, color: sumColor, fontStyle: 'bold' });
           label.setData('styleKey', sumKey);
         }
       }
@@ -679,7 +687,7 @@ export class GameScene extends Phaser.Scene {
     // A lesson's target cell is ringed in the accent colour.
     if (lesson && s.phase !== 'solved') {
       const t0 = lesson.target;
-      g.lineStyle(Math.max(3, cs * 0.07), mark, 1).strokeRoundedRect(x + (t0 % size) * cs + 3, y + Math.floor(t0 / size) * cs + 3, cs - 6, cs - 6, Math.min(th.cellRadius + 2, cs / 4));
+      g.lineStyle(Math.max(3, cs * 0.07), th.invertLines && inverted(t0) ? hex(th.selText!) : mark, 1).strokeRoundedRect(x + (t0 % size) * cs + 3, y + Math.floor(t0 / size) * cs + 3, cs - 6, cs - 6, Math.min(th.cellRadius + 2, cs / 4));
     }
     // Diagonal: both long diagonals are drawn as faint lines across the board.
     if (p.diagonal) {
@@ -702,7 +710,7 @@ export class GameScene extends Phaser.Scene {
    * cell's outer corner, past the grid line): a side whose neighbour is in another cage gets a line
    * just inside it, and the line runs on across the grid line where the cage goes on.
    */
-  private drawCage(g: Phaser.GameObjects.Graphics, cell: number, cageOf: Map<number, number>, cx: number, cy: number, w: number, h: number, ox: number, oy: number, cs: number) {
+  private drawCage(g: Phaser.GameObjects.Graphics, cell: number, cageOf: Map<number, number>, cx: number, cy: number, w: number, h: number, ox: number, oy: number, cs: number, color: string) {
     const size = this.state.puzzle!.size;
     const r = Math.floor(cell / size);
     const c = cell % size;
@@ -716,7 +724,7 @@ export class GameScene extends Phaser.Scene {
     const x1 = same(0, 1) ? ox + cs : cx + w - d;
     const y0 = same(-1, 0) ? oy : cy + d;
     const y1 = same(1, 0) ? oy + cs : cy + h - d;
-    g.lineStyle(Math.max(1.5, cs * 0.035), hex(this.theme.given), 0.85);
+    g.lineStyle(Math.max(1.5, cs * 0.035), hex(color), 0.85);
     const dash = (ax: number, ay: number, bx: number, by: number) => {
       const len = Math.hypot(bx - ax, by - ay);
       const step = Math.max(6, cs * 0.12);
@@ -1483,8 +1491,10 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       const info = RELIC_INFO[relic];
       const g = this.add_(this.add.graphics().setDepth(UI_DEPTH + 1));
       g.fillStyle(th.key, 1).fillRoundedRect(x - w / 2, y - h / 2, w, h, Math.min(th.radius, 12));
-      g.lineStyle(3, info.color, 1).strokeRoundedRect(x - w / 2, y - h / 2, w, h, Math.min(th.radius, 12));
-      this.drawRelicIcon(g, relic, x, y - 50, info.color);
+      // Black & White draws each relic's colour as its grey.
+      const color = th.grey ? greyOf(info.color) : info.color;
+      g.lineStyle(3, th.grey ? th.keyLine : color, 1).strokeRoundedRect(x - w / 2, y - h / 2, w, h, Math.min(th.radius, 12));
+      this.drawRelicIcon(g, relic, x, y - 50, color);
       this.text(x, y + 6, t(info.name), 18, th.keyText);
       this.text(x, y + 52, t(info.text), 13, th.keyText, { wordWrap: { width: w - 24 } });
       const zone = this.add_(this.add.zone(x, y, w, h).setDepth(UI_DEPTH + 3).setInteractive({ useHandCursor: true }));
@@ -1505,11 +1515,12 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
 
   /** A relic's emblem: a lantern, a heart-cut gem, an eye, a shield, two eyes, a die, a feather, a sandglass, a ring or a keystone. */
   private drawRelicIcon(g: Phaser.GameObjects.Graphics, relic: RelicId, x: number, y: number, color: number) {
+    const tone = (c: number) => (this.theme.grey ? greyOf(c) : c);
     g.fillStyle(color, 1).lineStyle(3, 0x000000, 0.5);
     switch (relic) {
       case 'lantern':
         g.fillRoundedRect(x - 14, y - 16, 28, 32, 6).strokeRoundedRect(x - 14, y - 16, 28, 32, 6);
-        g.fillStyle(0xfff3c0, 1).fillCircle(x, y, 7);
+        g.fillStyle(tone(0xfff3c0), 1).fillCircle(x, y, 7);
         g.lineStyle(3, color, 1).strokeCircle(x, y - 22, 6);
         break;
       case 'heartstone':
@@ -1517,7 +1528,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
         break;
       case 'seer':
         g.fillEllipse(x, y, 46, 26).strokeEllipse(x, y, 46, 26);
-        g.fillStyle(0x10203a, 1).fillCircle(x, y, 9);
+        g.fillStyle(tone(0x10203a), 1).fillCircle(x, y, 9);
         g.fillStyle(0xffffff, 1).fillCircle(x + 3, y - 3, 3);
         break;
       case 'ward':
@@ -1526,7 +1537,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       case 'twin':
         for (const dx of [-13, 13]) {
           g.fillStyle(color, 1).fillEllipse(x + dx, y, 24, 16).strokeEllipse(x + dx, y, 24, 16);
-          g.fillStyle(0x2a1840, 1).fillCircle(x + dx, y, 5);
+          g.fillStyle(tone(0x2a1840), 1).fillCircle(x + dx, y, 5);
         }
         break;
       case 'gambler':
@@ -1536,16 +1547,16 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
         break;
       case 'phoenix':
         g.beginPath().moveTo(x - 6, y + 20).lineTo(x - 14, y - 4).lineTo(x - 2, y - 22).lineTo(x + 12, y - 8).lineTo(x + 8, y + 10).closePath().fillPath().strokePath();
-        g.lineStyle(2, 0xffe08a, 1).lineBetween(x - 6, y + 20, x + 2, y - 14);
+        g.lineStyle(2, tone(0xffe08a), 1).lineBetween(x - 6, y + 20, x + 2, y - 14);
         break;
       case 'sandglass':
         g.fillTriangle(x - 14, y - 18, x + 14, y - 18, x, y).fillTriangle(x - 14, y + 18, x + 14, y + 18, x, y);
         g.strokeTriangle(x - 14, y - 18, x + 14, y - 18, x, y).strokeTriangle(x - 14, y + 18, x + 14, y + 18, x, y);
-        g.fillStyle(0x6a4a20, 1).fillRect(x - 17, y - 21, 34, 4).fillRect(x - 17, y + 17, 34, 4);
+        g.fillStyle(tone(0x6a4a20), 1).fillRect(x - 17, y - 21, 34, 4).fillRect(x - 17, y + 17, 34, 4);
         break;
       case 'vow':
         g.lineStyle(7, color, 1).strokeCircle(x, y + 4, 14);
-        g.fillStyle(0xd8e0ea, 1).fillCircle(x, y - 12, 6);
+        g.fillStyle(tone(0xd8e0ea), 1).fillCircle(x, y - 12, 6);
         break;
       case 'keystone':
         g.beginPath().moveTo(x - 18, y - 16).lineTo(x + 18, y - 16).lineTo(x + 10, y + 18).lineTo(x - 10, y + 18).closePath().fillPath().strokePath();

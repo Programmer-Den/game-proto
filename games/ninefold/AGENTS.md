@@ -7,12 +7,12 @@ AGENTS.md.
 ## Current state
 
 Ninefold is a number-placement puzzle (every row, column and box holds each digit once) with two
-modes, a school (technique and rule lessons), a puzzle maker and ten unlockable art styles. Classic plays a 9x9 board
+modes, a school (technique and rule lessons), a puzzle maker and eleven art styles (ten unlockable). Classic plays a 9x9 board
 at Easy, Normal, Hard, Killer, Thermo, Arrow, Kropki, Sandwich or Jigsaw, plus a daily puzzle seeded
 by the date (each one solved stamps the calendar), a 6x6 daily mini beside it, and the weekly gauntlet (a seeded board a day, scored over the week);
 Delve is a run of floors (4x4, then 6x6, then 9x9 with fewer givens) with hearts, hints and relics
 between floors, at up to five ascensions. Every solved board counts towards the first nine style
-unlocks, and a full calendar month earns the tenth (Almanac); the worn style redraws everything
+unlocks, a full calendar month earns the tenth (Almanac), and Black & White is open from the start; the worn style redraws everything
 (backdrop, board, panel, buttons, cards).
 
 Implemented today:
@@ -169,7 +169,9 @@ Implemented today:
 - Both ways round: a wide view gets the `WIDE` layout (board left, panel with a 3x3 pad right) and an
   upright one the `TALL` layout (header panel, board, then a dock with one row of nine keys and the
   tools), and turning the phone mid-game lays everything out again.
-- Styles (`STYLES`, `THEMES`): Paper Cut-out (default), Garden Markers, Chalkboard, Ink &
+- Styles (`STYLES`, `THEMES`): Paper Cut-out (default), Black & White (`mono`, open from the start
+  with Paper Cut-out: `OPEN_STYLES`, kept in `unlocked` by `newProgress` and `loadProgress`, and not
+  one of `PALETTE_STYLES`), Garden Markers, Chalkboard, Ink &
   Parchment, Cosy Pixel, Star Chart, Carved Stone, Neon Arcade, Stained Glass and Almanac (a wall
   calendar), unlocked by `UNLOCKS` and picked on the style screen. `PALETTE_STYLES` are the nine
   before Almanac: Stained Glass and the Full palette trophy wait only for those. Fonts are the
@@ -179,7 +181,11 @@ Implemented today:
   is faint on the cells and keys (Garden Markers). Text drawn straight on the backdrop (the menu's title and tagline, screen titles, the
   school's line, the calendar's month and lines) goes through `onBackdrop`, which outlines it where it is faint there,
   and the Sandwich sums take `text` or `given`, whichever reads better on the backdrop (`onBg`).
-  The style cards pick `text` or `given` by `contrast` with the card.
+  The style cards pick `text` or `given` by `contrast` with the card. Black & White's theme sets
+  `invertLines` (the picked cell's row and column take `sel` and `selText`, black with white
+  digits, `selPlayer` for the player's; Killer cages, sums and a lesson's target ring there turn
+  white too) and `grey` (relic cards and emblems in greys, `greyOf`); its player digits are bold
+  italic, as `italicPlayer` now also works with `bold`.
 
 Missing or rough:
 
@@ -372,8 +378,9 @@ digit, Erase or Hint that can't be used, a disabled pad key and a locked style.
 - The playthrough also reads `ninefold-trophies` (only `firstSolve` after floor 1).
 - Mirrored in `e2e/playthrough.spec.ts`, so change them together: the `GameState` field names,
   `VIEW`, 3 hearts and `DELVE_HINTS` (1) on Normal, `FLOORS[0]` and `FLOORS[1]` (sizes and givens),
-  `RELIC_OFFER`, `MAX_HEARTS`, `SEER_CELLS`, each relic's effect, Cosy Pixel unlocking on a first
-  solve without hints (and nothing else on a first solve with a mistake), the scene key `'Game'`
+  `RELIC_OFFER`, `MAX_HEARTS`, `SEER_CELLS`, each relic's effect, `OPEN_STYLES` (Paper Cut-out and
+  Black & White unlocked at the start), Cosy Pixel unlocking on a first solve without hints (and
+  nothing else on a first solve with a mistake), the scene key `'Game'`
   and the save key `ninefold-progress`.
 - It saves `playthrough-0-menu`, `-1-floor-1`, `-2-mistake`, `-3-relics` and `-4-floor-2`.
 
@@ -386,7 +393,7 @@ digit, Erase or Hint that can't be used, a disabled pad key and a locked style.
 - **Add a style**: its id in `STYLES` (the order is the unlock order; Stained Glass waits for the
   `PALETTE_STYLES` before it), `STYLE_INFO` and its two texts, its goal in `UNLOCKS`, its `THEMES`
   entry (checked as below), a case in `drawDeco`, and the README row. `WIDE` lays the cards four across in three rows
-  (twelve) and `TALL` two across in five (ten), so an eleventh style needs a sixth `TALL` row.
+  (twelve) and `TALL` two across in six (twelve), so a thirteenth style needs more rows in both.
 - **Add a lesson**: find a board with a script that runs `explain` over seeded `makePuzzle` boards
   until a step needs the technique alone (`used` is just it), add it to `LESSONS` with its texts
   (`<id>Name`, `<id>Blurb`, `<id>Lesson`, `<id>Task`), and a technique `explain` doesn't know goes

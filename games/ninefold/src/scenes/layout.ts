@@ -165,7 +165,7 @@ export const TALL: Layout = {
     grid: { x: 39, y: 190, w: 66, h: 72 }, line: { x: 270, y: 690 }, goal: { x: 270, y: 736 },
   },
   stylesTitle: { x: 300, y: 50 },
-  styleCards: { xs: [143, 397], ys: [170, 320, 470, 620, 770], w: 244, h: 136, cell: 24 },
+  styleCards: { xs: [143, 397], ys: [160, 292, 424, 556, 688, 820], w: 244, h: 122, cell: 24 },
   back: { x: 90, y: 50, w: 120, h: 40 },
   end: { x: 270, y: 480, w: 460, h: 300 },
   endButtons: { xs: [170, 370], y: 580, w: 180, h: 50 },
