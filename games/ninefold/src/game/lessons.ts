@@ -1,5 +1,6 @@
 import type { TextKey } from '../i18n';
-import { SHAPES, type Puzzle } from './sudoku';
+import type { BOARD_TWISTS } from './catalog';
+import { EXTRAS, jigsawShape, makePuzzle, seeded, SHAPES, type Extra, type Puzzle } from './sudoku';
 import type { Technique } from './techniques';
 
 /**
@@ -45,4 +46,39 @@ export function lessonPuzzle(lesson: Lesson): Puzzle {
   const digits = (s: string) => [...s].map(Number);
   const board = digits(lesson.board);
   return { ...SHAPES[6], solution: digits(lesson.solution), givens: board.map((v) => v !== 0) };
+}
+
+/** A rule the school teaches: every Delve twist that changes the board's rules. */
+export type Rule = (typeof BOARD_TWISTS)[number];
+
+/**
+ * The school's rule lessons, in order: a small 6x6 board for each board rule (the Classic levels'
+ * and the Delve and gauntlet twists'), dealt by `makePuzzle` from its `seed`, with `givens` asked
+ * for. Each seed (but Jigsaw's) was picked so the board has more than one solution without its
+ * rule, a few only, so the rule is needed but not everywhere. Solving the board earns the rule's stamp.
+ */
+export interface RuleLesson {
+  id: Rule;
+  seed: number;
+  givens: number;
+}
+
+export const RULE_LESSONS: RuleLesson[] = [
+  { id: 'diagonal', seed: 7, givens: 14 },
+  { id: 'parity', seed: 4, givens: 14 },
+  { id: 'killer', seed: 1, givens: 10 },
+  { id: 'thermo', seed: 4, givens: 14 },
+  { id: 'arrow', seed: 3, givens: 12 },
+  { id: 'kropki', seed: 2, givens: 10 },
+  { id: 'sandwich', seed: 4, givens: 12 },
+  { id: 'jigsaw', seed: 6, givens: 16 },
+];
+
+/** A rule lesson's board: the same for everyone, since it is dealt from the lesson's seed. */
+export function rulePuzzle(lesson: RuleLesson): Puzzle {
+  const random = seeded(lesson.seed);
+  const base = lesson.id === 'jigsaw' ? jigsawShape(6, random) : SHAPES[6];
+  const shape = { ...base, ...(lesson.id === 'diagonal' ? { diagonal: true } : {}) };
+  const extra = (EXTRAS as readonly string[]).includes(lesson.id) ? (lesson.id as Extra) : undefined;
+  return makePuzzle(shape, lesson.givens, random, extra);
 }
