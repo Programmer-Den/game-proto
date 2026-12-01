@@ -43,6 +43,8 @@ const de: Translation<typeof en> = {
   locked: 'Gesperrt',
   paperName: 'Scherenschnitt',
   paperGoal: 'Von Anfang an da',
+  monoName: 'Schwarz-Weiß',
+  monoGoal: 'Von Anfang an offen',
   gardenName: 'Gartenschilder',
   gardenGoal: 'Löse 3 Rätsel',
   chalkName: 'Schultafel',

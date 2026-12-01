@@ -1,20 +1,24 @@
 import type { TextKey } from '../i18n';
 
 /**
- * The art styles, in the order they unlock. Paper Cut-out is the default; each other one unlocks
+ * The art styles, in the order they unlock. Paper Cut-out is the default and Black & White, for the
+ * highest contrast, is open from the start too (`OPEN_STYLES`); each other one unlocks
  * once its `UNLOCKS` goal in `state.ts` is met. Almanac, the calendar's own, comes last and stands
  * apart: Stained Glass and the Full palette trophy only wait for the nine before it
  * (`PALETTE_STYLES`). The scene draws them from `THEMES`.
  */
-export const STYLES = ['paper', 'garden', 'chalk', 'parchment', 'pixel', 'stars', 'stone', 'neon', 'glass', 'almanac'] as const;
+export const STYLES = ['paper', 'mono', 'garden', 'chalk', 'parchment', 'pixel', 'stars', 'stone', 'neon', 'glass', 'almanac'] as const;
 export type StyleId = (typeof STYLES)[number];
 /** The style a full month of dailies on the calendar earns. */
 export const MONTH_STYLE: StyleId = 'almanac';
-/** The nine styles earned by solving, which Stained Glass and the Full palette trophy wait for. */
-export const PALETTE_STYLES = STYLES.filter((s) => s !== MONTH_STYLE);
+/** The styles open from the start: the default and the high-contrast Black & White. */
+export const OPEN_STYLES: readonly StyleId[] = ['paper', 'mono'];
+/** The nine styles earned by solving (and the default), which Stained Glass and the Full palette trophy wait for. */
+export const PALETTE_STYLES = STYLES.filter((s) => s !== MONTH_STYLE && s !== 'mono');
 
 export const STYLE_INFO: Record<StyleId, { name: TextKey; goal: TextKey }> = {
   paper: { name: 'paperName', goal: 'paperGoal' },
+  mono: { name: 'monoName', goal: 'monoGoal' },
   garden: { name: 'gardenName', goal: 'gardenGoal' },
   chalk: { name: 'chalkName', goal: 'chalkGoal' },
   parchment: { name: 'parchmentName', goal: 'parchmentGoal' },

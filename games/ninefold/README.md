@@ -12,7 +12,8 @@ five harder **ascensions** to climb. The **School** teaches four solving techniq
 **Calendar** stamps every daily solved. The **Puzzle maker** sets up your own board, checks it has
 one solution, rates it and shares it as a link. Every puzzle is made in code with exactly one solution, so
 they never run out. Solving boards unlocks nine art styles, from Paper Cut-out to Stained Glass, and
-a full month of dailies a tenth, Almanac; the digits stay plain and easy to read in all of them.
+a full month of dailies a tenth, Almanac; the digits stay plain and easy to read in all of them, and a
+high-contrast Black & White style is open from the start.
 
 ![A Classic board in Paper Cut-out](cover.png)
 
@@ -202,12 +203,14 @@ styles or trophies. The maker keeps its board until you change it, even after a 
 
 ### Styles
 
-**Styles** on the menu shows all ten; tap an unlocked one to wear it. Every solved board, in any
-mode, counts towards the first nine, and the calendar earns the tenth:
+**Styles** on the menu shows all eleven; tap an unlocked one to wear it. Paper Cut-out and Black & White are
+open from the start; every solved board, in any mode, counts towards the next eight, and the
+calendar earns Almanac:
 
 | Style | Unlocks when you |
 | --- | --- |
 | Paper Cut-out | start (the default) |
+| Black & White | start: high contrast, the picked cell's row and column turn black |
 | Garden Markers | solve 3 puzzles |
 | Chalkboard | solve a puzzle with no mistakes |
 | Ink & Parchment | solve 10 puzzles |
@@ -215,10 +218,12 @@ mode, counts towards the first nine, and the calendar earns the tenth:
 | Star Chart | solve a Hard puzzle or Delve floor 6 |
 | Carved Stone | solve 25 puzzles |
 | Neon Arcade | solve a 9x9 in under 10 minutes |
-| Stained Glass | have unlocked the eight styles above |
+| Stained Glass | have unlocked the eight styles from Paper Cut-out to Neon Arcade |
 | Almanac | stamp every day of a month on the calendar |
 
 ![The style picker](docs/screenshots/style-picker.webp)
+
+![Black & White: the picked cell's row and column turn black](docs/screenshots/black-white.webp)
 
 ![The same board in the first nine styles](docs/screenshots/all-styles.webp)
 

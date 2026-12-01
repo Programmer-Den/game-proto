@@ -1,5 +1,5 @@
 import { byDifficulty } from '../../../../shared/settings';
-import { BOARD_TWISTS, MAX_ASCENT, PALETTE_STYLES, PRESSING_TWISTS, RELICS, STYLES, TWISTS, UNIQUE_RELICS, type Level, type RelicId, type StyleId, type Twist } from './catalog';
+import { BOARD_TWISTS, MAX_ASCENT, OPEN_STYLES, PALETTE_STYLES, PRESSING_TWISTS, RELICS, STYLES, TWISTS, UNIQUE_RELICS, type Level, type RelicId, type StyleId, type Twist } from './catalog';
 import { LESSONS, lessonPuzzle, RULE_LESSONS, rulePuzzle, type Rule } from './lessons';
 import { check, decode, playable, type MakerCheck, MAKER_SIZES, VARIANTS, variantOf, type Variant } from './maker';
 import { dailySeed, EXTRAS, jigsawShape, makePuzzle, nextDay, peersOf, seeded, SHAPES, shuffle, solve, units, type Extra, type Puzzle, type Random, type Shape } from './sudoku';
@@ -185,7 +185,7 @@ export interface Progress {
   unlocked: StyleId[];
 }
 
-export const newProgress = (): Progress => ({ solved: 0, flawless: 0, noHint: 0, hard: 0, fast: 0, bestFloor: 0, bosses: 0, daily: 0, dailyStreak: 0, bestStreak: 0, climbed: 0, week: 0, weekScores: GAUNTLET.map(() => -1), bestWeek: 0, dailyDays: [], mini: 0, miniBest: 0, lessons: [], rules: [], met: [], style: 'paper', unlocked: ['paper'] });
+export const newProgress = (): Progress => ({ solved: 0, flawless: 0, noHint: 0, hard: 0, fast: 0, bestFloor: 0, bosses: 0, daily: 0, dailyStreak: 0, bestStreak: 0, climbed: 0, week: 0, weekScores: GAUNTLET.map(() => -1), bestWeek: 0, dailyDays: [], mini: 0, miniBest: 0, lessons: [], rules: [], met: [], style: 'paper', unlocked: [...OPEN_STYLES] });
 
 /** The highest Delve ascension open. */
 export const ascensionOpen = (p: Progress) => Math.min(MAX_ASCENT, p.climbed);
@@ -193,6 +193,7 @@ export const ascensionOpen = (p: Progress) => Math.min(MAX_ASCENT, p.climbed);
 /** When each style unlocks, from the progress. Stained Glass waits for every other one but the Almanac. */
 export const UNLOCKS: Record<StyleId, (p: Progress) => boolean> = {
   paper: () => true,
+  mono: () => true,
   garden: (p) => p.solved >= 3,
   chalk: (p) => p.flawless >= 1,
   parchment: (p) => p.solved >= 10,

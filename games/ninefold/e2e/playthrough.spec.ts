@@ -147,12 +147,12 @@ test('plays the first round', async ({ page }, testInfo) => {
     expect((await game.state()).selected, `cell ${cell} picked`).toBe(cell);
   }
 
-  // The game opens on the menu, with only Paper Cut-out unlocked and nothing solved.
+  // The game opens on the menu, with only Paper Cut-out and Black & White unlocked and nothing solved.
   await play(STEP_MS, async () => false);
   let s = await game.state();
   expect(await game.screen()).toBe('menu');
   expect(s).toMatchObject({ phase: 'menu', puzzle: null });
-  expect(s.progress).toMatchObject({ solved: 0, style: 'paper', unlocked: ['paper'] });
+  expect(s.progress).toMatchObject({ solved: 0, style: 'paper', unlocked: ['paper', 'mono'] });
   await snap('0-menu');
 
   // Delve starts on floor 1: a 4x4 board, with hearts and one hint.
@@ -207,11 +207,11 @@ test('plays the first round', async ({ page }, testInfo) => {
   s = await game.state();
   expect(s).toMatchObject({ phase: 'relic', floor: 1, mistakes: 1, hintsUsed: 0, hearts: HEARTS_NORMAL - 1 });
   expect(s.progress).toMatchObject({ solved: 1, flawless: 0, noHint: 1, bestFloor: 1 });
-  expect(s.progress.unlocked).toEqual(['paper', 'pixel']);
+  expect(s.progress.unlocked).toEqual(['paper', 'mono', 'pixel']);
   expect(new Set(s.relicOffer).size).toBe(RELIC_OFFER);
   await play(STEP_MS, async () => false);
   const saved = JSON.parse((await page.evaluate(() => localStorage.getItem('ninefold-progress')))!);
-  expect(saved).toMatchObject({ solved: 1, bestFloor: 1, unlocked: ['paper', 'pixel'] });
+  expect(saved).toMatchObject({ solved: 1, bestFloor: 1, unlocked: ['paper', 'mono', 'pixel'] });
   // The first solve earns the First fill trophy (src/trophies/), and nothing else yet: it had a mistake.
   const earned = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ninefold-trophies') ?? '{}')));
   expect(earned, 'trophies earned in the first round').toEqual(['firstSolve']);

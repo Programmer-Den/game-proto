@@ -18,7 +18,7 @@ import { formatDate, formatNumber } from '../../../../shared/i18n';
 import { t, type TextKey } from '../i18n';
 import { checkTrophies } from '../trophies/check';
 import { layoutFor, UI_DEPTH, WIDE, type Layout } from './layout';
-import { hex, THEMES, type Theme } from './themes';
+import { contrast, greyOf, hex, THEMES, type Theme } from './themes';
 
 /** Game time as minutes and seconds, like 2:05. */
 const clock = (ms: number) => {
@@ -460,6 +460,10 @@ export class GameScene extends Phaser.Scene {
         for (let x = -w; x < 2 * w; x += 80) g.lineBetween(x0 + w / 2 + (x - w / 2) * 0.2, y0 + h - 160, x0 + x, y0 + h);
         for (const dy of [150, 135, 115, 88, 50, 0]) g.lineBetween(x0, y0 + h - dy, x0 + w, y0 + h - dy);
         break;
+      case 'mono':
+        // Newsprint: a fine dot screen, darker towards the bottom.
+        for (let y = 6; y < h; y += 12) for (let x = (y / 12) % 2 ? 12 : 6; x < w; x += 12) g.fillStyle(0x000000, 0.04 + 0.08 * (y / h)).fillCircle(x0 + x, y0 + y, 1.4);
+        break;
       case 'almanac':
         // A wall calendar: faint day squares over the wall and a spiral binding along the top.
         g.lineStyle(1, 0x2c3e50, 0.08);
@@ -523,6 +527,9 @@ export class GameScene extends Phaser.Scene {
     // Thick lines between boxes (or Jigsaw regions), thin ones elsewhere.
     const edge = (a: number, b: number) => (boxOf(p, a) !== boxOf(p, b) ? th.thick / 2 : th.thin / 2);
     const marks = new Set<number>(lesson && s.phase !== 'solved' ? lesson.marks : []);
+    const mark = hex(th.mark ?? th.accent);
+    // Black & White turns the picked cell's whole row and column over: black, with white digits.
+    const inverted = (i: number) => i === sel || (!!th.invertLines && sel >= 0 && (Math.floor(i / size) === Math.floor(sel / size) || i % size === sel % size));
     for (let i = 0; i < size * size; i++) {
       const r = Math.floor(i / size);
       const c = i % size;
@@ -538,24 +545,29 @@ export class GameScene extends Phaser.Scene {
       const wrong = (s.values[i] !== 0 && !isRight(s, i)) || clash.has(i);
       const base = th.boxes ? th.boxes[boxOf(p, i) % th.boxes.length] : th.cell;
       g.fillStyle(base, 1).fillRoundedRect(cx, cy, w, h, th.cellRadius);
-      const tint = wrong ? th.wrongBg : i === sel ? th.sel : selValue && s.values[i] === selValue ? th.same : peers.has(i) ? th.peer : done.has(i) ? th.done : -1;
+      const flip = inverted(i);
+      const tint = wrong ? th.wrongBg : flip ? th.sel : selValue && s.values[i] === selValue ? th.same : peers.has(i) ? th.peer : done.has(i) ? th.done : -1;
       if (tint >= 0) {
-        const alpha = th.boxes && i !== sel && !wrong ? (done.has(i) && !peers.has(i) ? 0.3 : 0.22) : 1;
+        // Over Stained Glass's boxes the tints are washes, stronger for the same digit than for peers.
+        const alpha = th.boxes && i !== sel && !wrong ? (tint === th.same ? 0.32 : tint === th.done ? 0.22 : 0.16) : 1;
         g.fillStyle(tint, alpha).fillRoundedRect(cx, cy, w, h, th.cellRadius);
       }
       if (th.boxes) g.fillStyle(0xffffff, 0.08).fillRect(cx, cy, w, h / 3);
-      if (marks.has(i) && !wrong && i !== sel) g.fillStyle(hex(th.accent), 0.28).fillRoundedRect(cx, cy, w, h, th.cellRadius);
+      // A wash alone hardly shows over the glass's many colours, so the same digit is ringed as well.
+      if (th.boxes && tint === th.same && i !== sel && !wrong) g.lineStyle(2, th.same, 0.9).strokeRect(cx + 2, cy + 2, w - 4, h - 4);
+      if (marks.has(i) && !wrong && i !== sel) g.fillStyle(mark, 0.28).fillRoundedRect(cx, cy, w, h, th.cellRadius);
       // Parity: an even cell carries a round mark behind its digit.
       if (p.even?.[i]) g.fillStyle(hex(th.note), 0.22).fillCircle(cx + w / 2, cy + h / 2, Math.min(w, h) * 0.4);
-      // A wrong digit keeps its warning colour when picked; a ring in the selection colour marks it.
-      if (wrong && i === sel) g.lineStyle(4, th.sel, 1).strokeRect(cx + 2, cy + 2, w - 4, h - 4);
+      // The picked cell is ringed in the digits' colour too, so it stands out on every style, and a
+      // wrong digit keeps its warning colour when picked.
+      if (i === sel) g.lineStyle(3, hex(th.selText ?? th.given), 0.85).strokeRoundedRect(cx + 2.5, cy + 2.5, w - 5, h - 5, th.cellRadius);
       const v = s.values[i];
       const text = this.digits[i];
       if (v) {
-        const color = wrong ? th.wrong : i === sel && th.selText ? th.selText : p.givens[i] ? th.given : th.player;
-        const fontStyle = th.bold ? 'bold' : th.italicPlayer && !p.givens[i] ? 'italic' : '';
+        const color = wrong ? th.wrong : flip && th.selText ? (p.givens[i] ? th.selText : th.selPlayer ?? th.selText) : p.givens[i] ? th.given : th.player;
+        const fontStyle = [th.bold ? 'bold' : '', th.italicPlayer && !p.givens[i] ? 'italic' : ''].join(' ').trim();
         const glowColor = th.glow === 'auto' ? color : th.glow ?? '#000';
-        const blur = th.glow && !(i === sel && th.selText) ? 10 : 0;
+        const blur = th.glow && !(flip && th.selText) ? 10 : 0;
         // Restyling re-renders the text's canvas, so only do it when the style really changed.
         const styleKey = `${th.font}|${fontSize}|${fontStyle}|${color}|${glowColor}|${blur}`;
         text.setText(String(v)).setPosition(cx + w / 2, cy + h / 2 + (th.font.includes('Courier') ? 1 : 0)).setVisible(true);
@@ -568,7 +580,8 @@ export class GameScene extends Phaser.Scene {
         for (let d = 1; d <= size; d++) if (s.notes[i] & (1 << d)) marks.push(String(d));
         const note = this.noteTexts[i];
         const noteSize = Math.round(cs * 0.24);
-        const noteColor = i === sel && th.selText ? th.selText : th.note;
+        // On the picked cell the notes take the digits' colour, as `sel` is the boldest tint.
+        const noteColor = flip ? (th.selText ?? th.given) : th.note;
         const noteKey = `${th.font}|${noteSize}|${noteColor}|${w - 6}`;
         note.setText(marks.join(' ')).setPosition(cx + 4, cy + 3 + (sumAt.has(i) ? sumSize : 0)).setVisible(true);
         if (note.getData('styleKey') !== noteKey) {
@@ -576,14 +589,15 @@ export class GameScene extends Phaser.Scene {
           note.setData('styleKey', noteKey);
         }
       }
-      if (p.cages) this.drawCage(g, i, cageOf, cx, cy, w, h, x + c * cs, y + r * cs, cs);
+      if (p.cages) this.drawCage(g, i, cageOf, cx, cy, w, h, x + c * cs, y + r * cs, cs, flip && th.invertLines ? th.selText! : th.given);
       const sum = sumAt.get(i);
       if (sum !== undefined) {
         const label = this.sumTexts[cageOf.get(i)!];
-        const sumKey = `${th.font}|${sumSize}|${th.given}`;
+        const sumColor = flip && th.invertLines ? th.selText! : th.given;
+        const sumKey = `${th.font}|${sumSize}|${sumColor}`;
         label.setText(String(sum)).setPosition(cx + 3, cy + 1).setVisible(true);
         if (label.getData('styleKey') !== sumKey) {
-          label.setStyle({ fontFamily: th.font, fontSize: `${sumSize}px`, color: th.given, fontStyle: 'bold' });
+          label.setStyle({ fontFamily: th.font, fontSize: `${sumSize}px`, color: sumColor, fontStyle: 'bold' });
           label.setData('styleKey', sumKey);
         }
       }
@@ -654,7 +668,9 @@ export class GameScene extends Phaser.Scene {
     if (p.sandwich) {
       const m = (B as { margin?: number }).margin ?? 0;
       const clueSize = Math.round(Math.min(m * 0.62, cs * 0.4));
-      const clueKey = `${th.font}|${clueSize}|${th.text}`;
+      // The sums sit on the backdrop, so they take the style's text or digit colour, whichever reads better there.
+      const clueColor = [th.text, th.given].reduce((a, b) => (this.onBg(hex(b)) > this.onBg(hex(a)) ? b : a));
+      const clueKey = `${th.font}|${clueSize}|${clueColor}`;
       const sums = [...p.sandwich.rows, ...p.sandwich.cols];
       const off = (m - th.frame) / 2 + th.frame;
       sums.forEach((sum, k) => {
@@ -663,7 +679,7 @@ export class GameScene extends Phaser.Scene {
         const at = (row ? k : k - size) * cs + cs / 2;
         label.setText(String(sum)).setPosition(row ? x - off : x + at, row ? y + at : y - off).setVisible(true).setDepth(2);
         if (label.getData('styleKey') !== clueKey) {
-          label.setStyle({ fontFamily: th.font, fontSize: `${clueSize}px`, color: th.text, fontStyle: 'bold' });
+          label.setStyle({ fontFamily: th.font, fontSize: `${clueSize}px`, color: clueColor, fontStyle: 'bold' });
           label.setData('styleKey', clueKey);
         }
       });
@@ -671,12 +687,12 @@ export class GameScene extends Phaser.Scene {
     // A lesson's target cell is ringed in the accent colour.
     if (lesson && s.phase !== 'solved') {
       const t0 = lesson.target;
-      g.lineStyle(Math.max(3, cs * 0.07), hex(th.accent), 1).strokeRoundedRect(x + (t0 % size) * cs + 3, y + Math.floor(t0 / size) * cs + 3, cs - 6, cs - 6, Math.min(th.cellRadius + 2, cs / 4));
+      g.lineStyle(Math.max(3, cs * 0.07), th.invertLines && inverted(t0) ? hex(th.selText!) : mark, 1).strokeRoundedRect(x + (t0 % size) * cs + 3, y + Math.floor(t0 / size) * cs + 3, cs - 6, cs - 6, Math.min(th.cellRadius + 2, cs / 4));
     }
     // Diagonal: both long diagonals are drawn as faint lines across the board.
     if (p.diagonal) {
       const side = B.size;
-      g.lineStyle(Math.max(2, th.thick), hex(th.accent), 0.35);
+      g.lineStyle(Math.max(2, th.thick), mark, 0.45);
       g.lineBetween(x + 4, y + 4, x + side - 4, y + side - 4).lineBetween(x + side - 4, y + 4, x + 4, y + side - 4);
     }
     const left = digitsLeft(s);
@@ -694,7 +710,7 @@ export class GameScene extends Phaser.Scene {
    * cell's outer corner, past the grid line): a side whose neighbour is in another cage gets a line
    * just inside it, and the line runs on across the grid line where the cage goes on.
    */
-  private drawCage(g: Phaser.GameObjects.Graphics, cell: number, cageOf: Map<number, number>, cx: number, cy: number, w: number, h: number, ox: number, oy: number, cs: number) {
+  private drawCage(g: Phaser.GameObjects.Graphics, cell: number, cageOf: Map<number, number>, cx: number, cy: number, w: number, h: number, ox: number, oy: number, cs: number, color: string) {
     const size = this.state.puzzle!.size;
     const r = Math.floor(cell / size);
     const c = cell % size;
@@ -708,7 +724,7 @@ export class GameScene extends Phaser.Scene {
     const x1 = same(0, 1) ? ox + cs : cx + w - d;
     const y0 = same(-1, 0) ? oy : cy + d;
     const y1 = same(1, 0) ? oy + cs : cy + h - d;
-    g.lineStyle(Math.max(1.5, cs * 0.035), hex(this.theme.given), 0.85);
+    g.lineStyle(Math.max(1.5, cs * 0.035), hex(color), 0.85);
     const dash = (ax: number, ay: number, bx: number, by: number) => {
       const len = Math.hypot(bx - ax, by - ay);
       const step = Math.max(6, cs * 0.12);
@@ -746,6 +762,8 @@ export class GameScene extends Phaser.Scene {
     );
     pt.hint.setText(hasTwist(s, 'sealed') ? t('hintSealed') : t('hintButton', { n: s.hintsLeft }));
     pt.notes.setText(notesLocked(s) ? t('notesLocked') : s.notesMode ? t('notesOn') : t('notesOff'));
+    // Their captions change, so they shrink to fit their buttons here (wide fonts like Cosy Pixel's).
+    for (const label of [pt.hint, pt.notes]) label.setScale(Math.min(1, (this.L.tools.w - 12) / label.width));
     // The relics row: the hint's technique for a few seconds, else a lesson's task or the run's relics.
     // A board with a rule of its own (a Classic level, a gauntlet day or a rule lesson) names it there.
     const lesson = lessonOf(s);
@@ -813,6 +831,24 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
+  /** How well a colour stands out on the backdrop: its contrast with the backdrop's closer end. */
+  private onBg(color: number) {
+    return Math.min(contrast(color, this.theme.bg[0]), contrast(color, this.theme.bg[1]));
+  }
+
+  /**
+   * Text drawn straight on the backdrop gets an outline where its colour is faint against it (light
+   * text on Garden Markers' meadow, the blue title on Cosy Pixel's grass), in whichever of the
+   * style's digit, text and panel colours stands out most from the text.
+   */
+  private onBackdrop(label: Phaser.GameObjects.Text) {
+    const th = this.theme;
+    const color = hex(label.style.color as string);
+    if (this.onBg(color) >= 3) return label;
+    const outline = [hex(th.given), hex(th.text), th.panel].reduce((a, b) => (contrast(b, color) > contrast(a, color) ? b : a));
+    return label.setStroke(`#${outline.toString(16).padStart(6, '0')}`, Math.max(3, Math.round(Number.parseInt(label.style.fontSize as string) / 8)));
+  }
+
   /** A panel in the style's colours, with its shadow; `x`, `y` is its top-left. */
   private box(x: number, y: number, w: number, h: number, depth = UI_DEPTH, fill?: number, alpha?: number) {
     const th = this.theme;
@@ -858,9 +894,9 @@ export class GameScene extends Phaser.Scene {
   private buildMenu() {
     const p = this.state.progress;
     const th = this.theme;
-    const title = this.text(this.L.menu.title.x, this.L.menu.title.y, t('title'), 58, th.accent);
+    const title = this.onBackdrop(this.text(this.L.menu.title.x, this.L.menu.title.y, t('title'), 58, th.accent));
     if (th.glow) title.setShadow(0, 0, th.glow === 'auto' ? th.accent : th.glow, 16, false, true);
-    this.text(this.L.menu.title.x, this.L.menu.title.y + 44, t('tagline'), 17, undefined, { wordWrap: { width: this.L.menu.box.w } });
+    this.onBackdrop(this.text(this.L.menu.title.x, this.L.menu.title.y + 44, t('tagline'), 17, undefined, { wordWrap: { width: this.L.menu.box.w } }));
     this.box(this.L.menu.box.x, this.L.menu.box.y, this.L.menu.box.w, this.L.menu.box.h, UI_DEPTH, undefined, Math.min(th.panelAlpha, 0.85));
     const m = this.L.menu;
     const now = new Date();
@@ -947,7 +983,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
 
   private buildStyles() {
     const p = this.state.progress;
-    this.text(this.L.stylesTitle.x, this.L.stylesTitle.y, t('stylesTitle'), 30, this.theme.accent);
+    this.onBackdrop(this.text(this.L.stylesTitle.x, this.L.stylesTitle.y, t('stylesTitle'), 30, this.theme.accent));
     this.backButton();
     STYLES.forEach((style, k) => {
       const cols = this.L.styleCards.xs.length;
@@ -997,7 +1033,9 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       this.add_(this.add.text(x + w / 2 - 10, y + h / 2 - 10, t('locked'), { fontFamily: th.font, fontSize: '12px', color: '#ffffff', backgroundColor: '#000000aa', padding: { x: 6, y: 3 } }).setOrigin(1, 1).setDepth(UI_DEPTH + 3));
     }
     const tx = bx + 3 * cs + 16;
-    const textColor = !open ? '#ffffff' : THEMES[style].panelAlpha > 0.5 && style !== 'parchment' ? th.text : th.given;
+    // The style's panel or digit colour, whichever reads better on its card.
+    const cardBg = th.bg[style === 'stars' || style === 'glass' || style === 'stone' ? 1 : 0];
+    const textColor = !open ? '#ffffff' : contrast(hex(th.text), cardBg) >= contrast(hex(th.given), cardBg) ? th.text : th.given;
     const room = w - (tx - x + w / 2) - 10;
     const name = this.add_(this.add.text(tx, y - 30, t(STYLE_INFO[style].name), { fontFamily: th.font, fontSize: w < 260 ? '16px' : '18px', color: textColor, fontStyle: 'bold', wordWrap: { width: room } }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 2));
     // A single long word (German names on the narrow cards) can't wrap, so it shrinks to fit.
@@ -1034,7 +1072,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     const p = this.state.progress;
     const th = this.theme;
     const S = this.L.school;
-    this.text(S.title.x, S.title.y, t('schoolTitle'), 30, th.accent);
+    this.onBackdrop(this.text(S.title.x, S.title.y, t('schoolTitle'), 30, th.accent));
     this.backButton();
     const tabs = [
       { id: 'techniques', caption: t('techniquesTab', { n: p.lessons.length, of: LESSONS.length }) },
@@ -1049,11 +1087,11 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       // The open tab is ringed in the accent colour.
       if (this.schoolTab === tab.id) {
         const r = Math.min(th.radius, 12);
-        this.add_(this.add.graphics().setDepth(UI_DEPTH + 2)).lineStyle(3, hex(th.accent), 1).strokeRoundedRect(x - S.tabs.w / 2 - 4, S.tabs.y - S.tabs.h / 2 - 4, S.tabs.w + 8, S.tabs.h + 8, r + 3);
+        this.add_(this.add.graphics().setDepth(UI_DEPTH + 2)).lineStyle(3, hex(th.mark ?? th.accent), 1).strokeRoundedRect(x - S.tabs.w / 2 - 4, S.tabs.y - S.tabs.h / 2 - 4, S.tabs.w + 8, S.tabs.h + 8, r + 3);
       }
     });
     const line = this.schoolTab === 'rules' ? t('rulesLine', { n: p.rules.length, of: RULE_LESSONS.length }) : t('schoolLine', { n: p.lessons.length, of: LESSONS.length });
-    this.text(S.line.x, S.line.y, line, 15, undefined, { wordWrap: { width: this.L.view.w - 80 } });
+    this.onBackdrop(this.text(S.line.x, S.line.y, line, 15, undefined, { wordWrap: { width: this.L.view.w - 80 } }));
     if (this.schoolTab === 'rules') this.buildRuleCards();
     else this.buildLessonCards();
   }
@@ -1076,7 +1114,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       const sx = x + w / 2 - 66;
       if (done) this.drawStamp(g, sx, y - 10, 34, hex(th.accent));
       else g.lineStyle(2, hex(th.text), 0.35).strokeCircle(sx, y - 10, 34);
-      this.text(sx, y + 44, done ? t('lessonStamped') : t('lessonOpen'), 12, th.text).setAlpha(done ? 1 : 0.75);
+      this.text(sx, y + 44, done ? t('lessonStamped') : t('lessonOpen'), 12, th.text).setAlpha(done ? 1 : 0.85);
       this.cardZone(`lesson-${k}`, x, y, w, h, () => startLesson(this.state, k));
     });
   }
@@ -1101,7 +1139,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       const sy = y - h / 2 + 26;
       if (done) this.drawStamp(g, sx, sy, 16, hex(th.accent));
       else g.lineStyle(2, hex(th.text), 0.35).strokeCircle(sx, sy, 16);
-      this.add_(this.add.text(left, y + h / 2 - 16, done ? t('lessonStamped') : t('lessonOpen'), { fontFamily: th.font, fontSize: '12px', color: th.text }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 2)).setAlpha(done ? 1 : 0.75);
+      this.add_(this.add.text(left, y + h / 2 - 16, done ? t('lessonStamped') : t('lessonOpen'), { fontFamily: th.font, fontSize: '12px', color: th.text }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 2)).setAlpha(done ? 1 : 0.85);
       this.cardZone(`rule-${k}`, x, y, w, h, () => startRule(this.state, k));
     });
   }
@@ -1122,7 +1160,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     const p = this.state.progress;
     const th = this.theme;
     const C = this.L.calendar;
-    this.text(C.title.x, C.title.y, t('calendar'), 30, th.accent);
+    this.onBackdrop(this.text(C.title.x, C.title.y, t('calendar'), 30, th.accent));
     this.backButton();
     const year = Math.floor(this.calMonth / 12);
     const month = this.calMonth % 12;
@@ -1130,7 +1168,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     const thisMonth = now.getFullYear() * 12 + now.getMonth();
     const firstDay = p.dailyDays[0];
     const first = firstDay ? Math.floor(firstDay / 10_000) * 12 + (Math.floor(firstDay / 100) % 100) - 1 : thisMonth;
-    this.text(C.month.x, C.month.y, formatDate(new Date(year, month, 1), { month: 'long', year: 'numeric' }), 22);
+    this.onBackdrop(this.text(C.month.x, C.month.y, formatDate(new Date(year, month, 1), { month: 'long', year: 'numeric' }), 22));
     this.button('month-prev', C.prev.x, C.prev.y, C.prev.w, C.prev.h, '‹', () => {
       ui('click');
       this.calMonth--;
@@ -1154,13 +1192,13 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       const cx = G.x + (at % 7) * G.w;
       const cy = G.y + head + Math.floor(at / 7) * G.h;
       g.fillStyle(th.key, 1).fillRoundedRect(cx + 3, cy + 3, G.w - 6, G.h - 6, 6);
-      g.lineStyle(d === today ? 3 : 1, d === today ? hex(th.accent) : th.keyLine, d === today ? 1 : 0.5).strokeRoundedRect(cx + 3, cy + 3, G.w - 6, G.h - 6, 6);
+      g.lineStyle(d === today ? 3 : 1, d === today ? hex(th.mark ?? th.accent) : th.keyLine, d === today ? 1 : 0.5).strokeRoundedRect(cx + 3, cy + 3, G.w - 6, G.h - 6, 6);
       this.add_(this.add.text(cx + 9, cy + 7, String(d), { fontFamily: th.font, fontSize: '12px', color: th.keyText }).setOrigin(0, 0).setDepth(UI_DEPTH + 2));
-      if (stamps.has(d)) this.drawStamp(g, cx + G.w / 2 + 5, cy + G.h / 2 + 4, Math.min(G.w, G.h) * 0.3, hex(th.accent));
+      if (stamps.has(d)) this.drawStamp(g, cx + G.w / 2 + 5, cy + G.h / 2 + 4, Math.min(G.w, G.h) * 0.3, hex(th.mark ?? th.accent));
     }
-    this.text(C.line.x, C.line.y, t('calendarLine', { n: stamps.size, of: days }), 16, th.accent);
+    this.onBackdrop(this.text(C.line.x, C.line.y, t('calendarLine', { n: stamps.size, of: days }), 16, th.accent));
     const earned = p.unlocked.includes(MONTH_STYLE);
-    this.text(C.goal.x, C.goal.y, earned ? t('calendarDone') : t('calendarGoal'), 14, undefined, { wordWrap: { width: this.L.view.w - 80 } });
+    this.onBackdrop(this.text(C.goal.x, C.goal.y, earned ? t('calendarDone') : t('calendarGoal'), 14, undefined, { wordWrap: { width: this.L.view.w - 80 } }));
   }
 
   /** A lesson's opening card: what its technique (or rule) is, and Start. */
@@ -1294,7 +1332,14 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     this.button('undo', tool.xs[2], tool.y, tool.w, tool.h, t('undo'), () => this.onUndo(), tool.font);
     const hintButton = this.button('hint', tool.xs[3], tool.y, tool.w, tool.h, '', () => this.onHint(), tool.font);
     this.panelTexts.hint = hintButton.label;
-    this.add_(this.add.text(this.L.keysHint.x, this.L.keysHint.y, t('keysHint'), { fontFamily: th.font, fontSize: '11px', color: th.text }).setOrigin(0.5).setDepth(UI_DEPTH + 2).setAlpha(0.6));
+    this.keysHint(t('keysHint'));
+  }
+
+  /** The keyboard line under the tools, shrunk to fit inside the panel or dock. */
+  private keysHint(line: string) {
+    const label = this.add_(this.add.text(this.L.keysHint.x, this.L.keysHint.y, line, { fontFamily: this.theme.font, fontSize: '11px', color: this.theme.text }).setOrigin(0.5).setDepth(UI_DEPTH + 2).setAlpha(0.8));
+    const room = (this.L.dock ?? this.L.panel).w - 24;
+    if (label.width > room) label.setScale(room / label.width);
   }
 
   /** The maker's tools: board size, variant, Erase and Check, and Open code on the status row. */
@@ -1319,7 +1364,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     }, tool.font);
     const P = this.L.paste;
     this.button('paste', P.x, P.y, P.w, P.h, t('openCode'), () => this.onPaste(), 14);
-    this.add_(this.add.text(this.L.keysHint.x, this.L.keysHint.y, t('makerKeys'), { fontFamily: this.theme.font, fontSize: '11px', color: this.theme.text }).setOrigin(0.5).setDepth(UI_DEPTH + 2).setAlpha(0.6));
+    this.keysHint(t('makerKeys'));
   }
 
   /** The maker's check card: one solution (rated, with Play and the share link), or what is wrong. */
@@ -1446,8 +1491,10 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       const info = RELIC_INFO[relic];
       const g = this.add_(this.add.graphics().setDepth(UI_DEPTH + 1));
       g.fillStyle(th.key, 1).fillRoundedRect(x - w / 2, y - h / 2, w, h, Math.min(th.radius, 12));
-      g.lineStyle(3, info.color, 1).strokeRoundedRect(x - w / 2, y - h / 2, w, h, Math.min(th.radius, 12));
-      this.drawRelicIcon(g, relic, x, y - 50, info.color);
+      // Black & White draws each relic's colour as its grey.
+      const color = th.grey ? greyOf(info.color) : info.color;
+      g.lineStyle(3, th.grey ? th.keyLine : color, 1).strokeRoundedRect(x - w / 2, y - h / 2, w, h, Math.min(th.radius, 12));
+      this.drawRelicIcon(g, relic, x, y - 50, color);
       this.text(x, y + 6, t(info.name), 18, th.keyText);
       this.text(x, y + 52, t(info.text), 13, th.keyText, { wordWrap: { width: w - 24 } });
       const zone = this.add_(this.add.zone(x, y, w, h).setDepth(UI_DEPTH + 3).setInteractive({ useHandCursor: true }));
@@ -1468,11 +1515,12 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
 
   /** A relic's emblem: a lantern, a heart-cut gem, an eye, a shield, two eyes, a die, a feather, a sandglass, a ring or a keystone. */
   private drawRelicIcon(g: Phaser.GameObjects.Graphics, relic: RelicId, x: number, y: number, color: number) {
+    const tone = (c: number) => (this.theme.grey ? greyOf(c) : c);
     g.fillStyle(color, 1).lineStyle(3, 0x000000, 0.5);
     switch (relic) {
       case 'lantern':
         g.fillRoundedRect(x - 14, y - 16, 28, 32, 6).strokeRoundedRect(x - 14, y - 16, 28, 32, 6);
-        g.fillStyle(0xfff3c0, 1).fillCircle(x, y, 7);
+        g.fillStyle(tone(0xfff3c0), 1).fillCircle(x, y, 7);
         g.lineStyle(3, color, 1).strokeCircle(x, y - 22, 6);
         break;
       case 'heartstone':
@@ -1480,7 +1528,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
         break;
       case 'seer':
         g.fillEllipse(x, y, 46, 26).strokeEllipse(x, y, 46, 26);
-        g.fillStyle(0x10203a, 1).fillCircle(x, y, 9);
+        g.fillStyle(tone(0x10203a), 1).fillCircle(x, y, 9);
         g.fillStyle(0xffffff, 1).fillCircle(x + 3, y - 3, 3);
         break;
       case 'ward':
@@ -1489,7 +1537,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       case 'twin':
         for (const dx of [-13, 13]) {
           g.fillStyle(color, 1).fillEllipse(x + dx, y, 24, 16).strokeEllipse(x + dx, y, 24, 16);
-          g.fillStyle(0x2a1840, 1).fillCircle(x + dx, y, 5);
+          g.fillStyle(tone(0x2a1840), 1).fillCircle(x + dx, y, 5);
         }
         break;
       case 'gambler':
@@ -1499,16 +1547,16 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
         break;
       case 'phoenix':
         g.beginPath().moveTo(x - 6, y + 20).lineTo(x - 14, y - 4).lineTo(x - 2, y - 22).lineTo(x + 12, y - 8).lineTo(x + 8, y + 10).closePath().fillPath().strokePath();
-        g.lineStyle(2, 0xffe08a, 1).lineBetween(x - 6, y + 20, x + 2, y - 14);
+        g.lineStyle(2, tone(0xffe08a), 1).lineBetween(x - 6, y + 20, x + 2, y - 14);
         break;
       case 'sandglass':
         g.fillTriangle(x - 14, y - 18, x + 14, y - 18, x, y).fillTriangle(x - 14, y + 18, x + 14, y + 18, x, y);
         g.strokeTriangle(x - 14, y - 18, x + 14, y - 18, x, y).strokeTriangle(x - 14, y + 18, x + 14, y + 18, x, y);
-        g.fillStyle(0x6a4a20, 1).fillRect(x - 17, y - 21, 34, 4).fillRect(x - 17, y + 17, 34, 4);
+        g.fillStyle(tone(0x6a4a20), 1).fillRect(x - 17, y - 21, 34, 4).fillRect(x - 17, y + 17, 34, 4);
         break;
       case 'vow':
         g.lineStyle(7, color, 1).strokeCircle(x, y + 4, 14);
-        g.fillStyle(0xd8e0ea, 1).fillCircle(x, y - 12, 6);
+        g.fillStyle(tone(0xd8e0ea), 1).fillCircle(x, y - 12, 6);
         break;
       case 'keystone':
         g.beginPath().moveTo(x - 18, y - 16).lineTo(x + 18, y - 16).lineTo(x + 10, y + 18).lineTo(x - 10, y + 18).closePath().fillPath().strokePath();

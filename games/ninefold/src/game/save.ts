@@ -1,4 +1,4 @@
-import { BOARD_TWISTS, STYLES, TWISTS } from './catalog';
+import { BOARD_TWISTS, OPEN_STYLES, STYLES, TWISTS } from './catalog';
 import { decode, encode } from './maker';
 import type { Shape } from './sudoku';
 import { TECHNIQUES } from './techniques';
@@ -33,7 +33,7 @@ export function loadProgress(): Progress {
       if (Array.isArray(saved.lessons)) p.lessons = TECHNIQUES.filter((t) => saved.lessons.includes(t));
       if (Array.isArray(saved.rules)) p.rules = BOARD_TWISTS.filter((r) => saved.rules.includes(r));
       if (Array.isArray(saved.met)) p.met = TWISTS.filter((r) => saved.met.includes(r));
-      if (Array.isArray(saved.unlocked)) p.unlocked = STYLES.filter((s) => s === 'paper' || saved.unlocked.includes(s));
+      if (Array.isArray(saved.unlocked)) p.unlocked = STYLES.filter((s) => OPEN_STYLES.includes(s) || saved.unlocked.includes(s));
       if (p.unlocked.includes(saved.style)) p.style = saved.style;
     }
   } catch {

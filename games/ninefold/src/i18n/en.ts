@@ -43,6 +43,8 @@ const en = {
   locked: 'Locked',
   paperName: 'Paper Cut-out',
   paperGoal: 'Worn from the start',
+  monoName: 'Black & White',
+  monoGoal: 'Open from the start',
   gardenName: 'Garden Markers',
   gardenGoal: 'Solve 3 puzzles',
   chalkName: 'Chalkboard',
