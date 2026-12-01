@@ -153,6 +153,11 @@
     "description": "Game: Shardlight"
   },
   {
+    "name": "quiet-moth",
+    "color": "5b7a99",
+    "description": "Game: Quiet Moth"
+  },
+  {
     "name": "hub",
     "color": "5b7a99",
     "description": "Game: The hub page and its settings",

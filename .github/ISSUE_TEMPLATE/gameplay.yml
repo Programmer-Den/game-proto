@@ -36,10 +36,11 @@ body:
         - Stonemate
         - Burrow Brigade
         - Shardlight
+        - Quiet Moth
         - Hub page
         - Shared / all games
       # Preselect Shared, so a report never lands on a game by accident.
-      default: 28
+      default: 29
     validations:
       required: true
   - type: dropdown

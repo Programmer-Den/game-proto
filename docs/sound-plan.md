@@ -651,6 +651,13 @@ chain with a tinkle of shards, a crack for thick glass, a clang off lead, a chim
 an arpeggio for a good bead and a sour slide for a bad one, a launch and a falling note for a lost
 orb.
 
+### Quiet Moth
+**Done.** See the Sound section of `games/quiet-moth/AGENTS.md`: a hushed tune in D minor (`calm`)
+on the contracts and the program, a ticking `battle` part while drones fly, and `win` and `lose`
+stings. Effects are a blip for each block placed or taken out, a lift-off whine, a camera shutter,
+a bump, an alarm chirp when a drone is spotted, a crash, a signal chime, a marker tick, a lift
+slide, a home jingle, a lamp click, a charged arpeggio and a growl when the dog wakes.
+
 ### Ninefold
 Number-placement puzzle in nine art styles; calm, tidy, a music box on a desk.
 

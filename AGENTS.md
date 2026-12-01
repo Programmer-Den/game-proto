@@ -15,7 +15,7 @@ Mapmaker, in `games/mapmaker/`, Lanternkeep, in `games/lanternkeep/`, Space Wars
 in `games/riftblade/`, Scrapyard Titans, in `games/scrapyard-titans/`, Bramblecrest, in
 `games/bramblecrest/`, Ninefold, in `games/ninefold/`, Augury, in `games/augury/`, Mazewright, in
 `games/mazewright/`, Stonemate, in `games/stonemate/`, Burrow Brigade, in
-`games/burrow-brigade/`, and Shardlight, in `games/shardlight/`.
+`games/burrow-brigade/`, Shardlight, in `games/shardlight/`, and Quiet Moth, in `games/quiet-moth/`.
 
 Each game's guide for agents, to read before changing it:
 
@@ -48,6 +48,7 @@ Each game's guide for agents, to read before changing it:
 | Stonemate | [games/stonemate/AGENTS.md](games/stonemate/AGENTS.md) |
 | Burrow Brigade | [games/burrow-brigade/AGENTS.md](games/burrow-brigade/AGENTS.md) |
 | Shardlight | [games/shardlight/AGENTS.md](games/shardlight/AGENTS.md) |
+| Quiet Moth | [games/quiet-moth/AGENTS.md](games/quiet-moth/AGENTS.md) |
 
 ## Feedback and issues
 

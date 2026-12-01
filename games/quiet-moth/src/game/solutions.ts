@@ -1,0 +1,74 @@
+import type { Block, Colour, Program, Sensor } from './program';
+
+/**
+ * A program that solves each mission (one per drone), with only the commands open by then. The
+ * mission check (`e2e/missions.spec.ts`) flies every one on every map, so a change to a map, a
+ * hazard or the sim that makes a mission impossible fails there. They also set each mission's par.
+ */
+
+const fly = (n: number): Block => ({ op: 'fly', n });
+const fast = (n: number): Block => ({ op: 'fast', n });
+const R: Block = { op: 'turn', dir: 'right' };
+const L: Block = { op: 'turn', dir: 'left' };
+const photo: Block = { op: 'photo' };
+const home: Block = { op: 'home' };
+const lamp: Block = { op: 'lamp' };
+const charger: Block = { op: 'charger' };
+const charge: Block = { op: 'charge' };
+const marker: Block = { op: 'marker' };
+const back: Block = { op: 'back' };
+const over: Block = { op: 'over' };
+const lift: Block = { op: 'lift' };
+const call: Block = { op: 'call' };
+const hover = (n: number): Block => ({ op: 'hover', n });
+const signal = (colour: Colour): Block => ({ op: 'signal', colour });
+const repeat = (n: number, ...body: Block[]): Block => ({ op: 'repeat', n, body });
+const wait = (sensor: Sensor, not = false): Block => ({ op: 'wait', sensor, not });
+const when = (sensor: Sensor, body: Block[], not = false): Block => ({ op: 'if', sensor, not, body });
+const either = (sensor: Sensor, body: Block[], alt: Block[], not = false): Block => ({ op: 'ifElse', sensor, not, body, alt });
+const loop = (sensor: Sensor, body: Block[], not = false): Block => ({ op: 'while', sensor, not, body });
+const main = (...list: Block[]): Program => ({ main: list, routine: [] });
+
+export const SOLUTIONS: Record<string, Program[]> = {
+  gardenShed: [main(fly(8))],
+  pottingShed: [main(fly(4), R, fly(3), L, fly(4))],
+  boathouse: [main(fly(4), R, fly(2), L, fly(5), photo)],
+  oldMill: [main(fly(4), R, fly(2), L, fly(4), photo, home)],
+  stairHall: [main(repeat(3, fly(2), R, fly(2), L), fly(2), photo, home)],
+  architect: [main(fly(4), wait('camAway'), fly(7), R, fly(1), photo, home)],
+  twinCottages: [main(fly(5), when('pathLeft', [L]), when('pathRight', [R]), fly(2), photo, home)],
+  rowHouses: [main(fly(4), either('pathLeft', [L], [R]), fly(3), photo, home)],
+  longBarn: [main(loop('pathAhead', [fly(1)]), R, loop('pathAhead', [fly(1)]), photo, home)],
+  blackout: [main(lamp, loop('atTarget', [either('pathRight', [R, fly(1)], [either('pathAhead', [fly(1)], [L])])], true), photo, home)],
+  laserLibrary: [main(fly(3), hover(2), fly(7), photo, home)],
+  toyFactory: [main(fast(3), wait('doorOpen'), fast(4), wait('fanGap'), fast(4), photo, home)],
+  nightOffice: [main(charger, hover(9), fly(6), R, fly(4), R, fly(9), fly(4), photo, home)],
+  serverCellar: [main(fly(9), fly(5), charge, R, fly(4), L, fly(1), R, fly(2), photo, home)],
+  greenhouse: [main(fly(6), R, fly(2), L, wait('gateOpen'), fly(5), L, fly(2), photo, home), main(fly(3), hover(9), home)],
+  harbourWatch: [
+    main(fly(1), L, fly(1), signal('green'), wait('signalBlue'), home),
+    main(wait('signalGreen'), fly(9), fly(5), L, fly(1), photo, signal('blue'), home),
+  ],
+  harbourVilla: [
+    main(fly(7), wait('signalGreen'), wait('signalBlue'), home),
+    main(wait('gateOpen'), fly(9), fly(8), L, fly(2), photo, signal('green'), home),
+    main(fly(1), L, fly(2), R, wait('gateOpen'), fly(9), fly(6), R, fly(4), photo, signal('blue'), home),
+    main(fly(3), wait('signalGreen'), wait('signalBlue'), home),
+  ],
+  airDucts: [main(loop('atTarget', [marker, either('unmarkedAhead', [fly(1)], [R])], true), photo, home)],
+  deepDucts: [
+    main(
+      loop('atTarget', [marker, either('unmarkedRight', [R, fly(1)], [either('unmarkedAhead', [fly(1)], [either('unmarkedLeft', [L, fly(1)], [back])])])], true),
+      photo,
+      home,
+    ),
+  ],
+  furnitureStore: [main(fly(1), R, over, fly(3), over, fly(1), photo, home)],
+  clockTower: [main(fly(7), lift, fly(1), wait('laserOff'), fly(4), R, fly(2), photo, home)],
+  grandHotel: [
+    {
+      main: [fly(2), call, fly(8), lift, fly(6), call, fly(4), lift, fly(4), call, home],
+      routine: [R, fly(2), photo, R, R, fly(2), R],
+    },
+  ],
+};

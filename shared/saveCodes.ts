@@ -25,6 +25,7 @@ export const SAVE_CODES: Record<string, string> = {
   riftblade: 'rb',
   'scrapyard-titans': 'st',
   shardlight: 'sl',
+  'quiet-moth': 'qm',
   'shrine-stack': 'ss',
   'space-wars': 'sw',
   stonemate: 'sm',
