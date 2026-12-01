@@ -51,8 +51,17 @@ export type Layout = {
     bottomFont: number;
     stats: Point;
   };
-  /** The technique school: its title, its line, the lesson cards by their centres. */
-  school: { title: Point; line: Point; cards: { xs: number[]; ys: number[]; w: number; h: number } };
+  /**
+   * The school: its title, the Techniques and Rules tabs under it (by their centres), its line,
+   * the technique lesson cards and the rule lesson cards, by their centres.
+   */
+  school: {
+    title: Point;
+    tabs: { xs: number[]; y: number; w: number; h: number };
+    line: Point;
+    cards: { xs: number[]; ys: number[]; w: number; h: number };
+    ruleCards: { xs: number[]; ys: number[]; w: number; h: number };
+  };
   /** The calendar: its title, the month's name between its arrows, the grid (top-left, a cell's size; the weekdays head it) and two lines under it. */
   calendar: { title: Point; month: Point; prev: Rect; next: Rect; grid: { x: number; y: number; w: number; h: number }; line: Point; goal: Point };
   /** The style picker's title, its cards (as many across as `xs` has) and the Back button. */
@@ -97,7 +106,11 @@ export const WIDE: Layout = {
     bottomFont: 16,
     stats: { x: 480, y: 490 },
   },
-  school: { title: { x: 480, y: 50 }, line: { x: 480, y: 98 }, cards: { xs: [300, 660], ys: [214, 392], w: 340, h: 150 } },
+  school: {
+    title: { x: 480, y: 50 }, tabs: { xs: [380, 580], y: 102, w: 190, h: 40 }, line: { x: 480, y: 144 },
+    cards: { xs: [300, 660], ys: [252, 420], w: 340, h: 150 },
+    ruleCards: { xs: [141, 367, 593, 819], ys: [252, 420], w: 210, h: 150 },
+  },
   calendar: {
     title: { x: 480, y: 50 }, month: { x: 480, y: 102 }, prev: { x: 300, y: 102, w: 48, h: 40 }, next: { x: 660, y: 102, w: 48, h: 40 },
     grid: { x: 256, y: 136, w: 64, h: 46 }, line: { x: 480, y: 470 }, goal: { x: 480, y: 504 },
@@ -142,7 +155,11 @@ export const TALL: Layout = {
     bottomFont: 15,
     stats: { x: 270, y: 812 },
   },
-  school: { title: { x: 300, y: 50 }, line: { x: 270, y: 112 }, cards: { xs: [270], ys: [240, 410, 580, 750], w: 460, h: 150 } },
+  school: {
+    title: { x: 300, y: 50 }, tabs: { xs: [158, 382], y: 114, w: 212, h: 46 }, line: { x: 270, y: 168 },
+    cards: { xs: [270], ys: [290, 456, 622, 788], w: 460, h: 150 },
+    ruleCards: { xs: [149, 391], ys: [290, 456, 622, 788], w: 232, h: 150 },
+  },
   calendar: {
     title: { x: 300, y: 50 }, month: { x: 270, y: 140 }, prev: { x: 84, y: 140, w: 56, h: 50 }, next: { x: 456, y: 140, w: 56, h: 50 },
     grid: { x: 39, y: 190, w: 66, h: 72 }, line: { x: 270, y: 690 }, goal: { x: 270, y: 736 },

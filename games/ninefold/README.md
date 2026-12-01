@@ -8,7 +8,7 @@ board for everyone that day) and its **daily mini** (a 6x6 for a two-minute solv
 gauntlet** (a board a day, scored over the week), Classic boards at nine levels (Killer, Thermo,
 Arrow, Kropki, Sandwich and **Jigsaw** among them), or **Delve**: a run
 of ever bigger boards where every mistake costs a heart and each cleared floor offers a relic, with
-five harder **ascensions** to climb. The **School** teaches four solving techniques, and the
+five harder **ascensions** to climb. The **School** teaches four solving techniques and has a practice board for each special rule, and the
 **Calendar** stamps every daily solved. The **Puzzle maker** sets up your own board, checks it has
 one solution, rates it and shares it as a link. Every puzzle is made in code with exactly one solution, so
 they never run out. Solving boards unlocks nine art styles, from Paper Cut-out to Stained Glass, and
@@ -151,9 +151,9 @@ it:
 
 ![The menu](docs/screenshots/menu.webp)
 
-### Technique school
+### Puzzle school
 
-**School** on the menu holds four lessons, each a 6x6 board stopped where one technique is the way
+**School** on the menu has two tabs. **Techniques** holds four lessons, each a 6x6 board stopped where one technique is the way
 on: **hidden single** (a digit with one place left in a box), **naked pair** (two cells with the
 same two candidates), **pointing pair** (a box whose digit sits on one line) and **X-wing** (two rows
 that pin a digit to the same two columns). A card explains the technique; then every empty cell
@@ -164,6 +164,23 @@ Hints name their technique too: the panel says which of these (or a naked single
 hinted digit, or that no simple technique gets there.
 
 ![The X-wing lesson](docs/screenshots/technique-school.webp)
+
+**Rules** holds a practice board for each special rule a board can bring: Diagonal, Parity, Killer,
+Thermo, Arrow, Kropki, Sandwich and Jigsaw. Each is a small 6x6 board with that rule, the same every
+time, that can't be solved without the rule. A card explains the rule first, the panel keeps a
+one-line reminder of it, and solving the board earns the rule's stamp (two hints, mistakes cost
+nothing).
+
+![The School's Rules tab](docs/screenshots/school-rules.webp)
+
+![A rule lesson's card: Kropki](docs/screenshots/rule-lesson.webp)
+
+The first time any board brings a rule the player hasn't met (a Classic level such as Killer, a
+gauntlet day or a Delve twist, Clock and Sealed included), a **New rule** card explains it before the
+clock starts, and points to the practice board. On Classic and gauntlet boards the panel keeps the
+rule's one-line reminder under the mistakes.
+
+![The New rule card on a Sandwich board](docs/screenshots/new-rule.webp)
 
 ![A hint naming its technique](docs/screenshots/hint-technique.webp)
 
@@ -235,7 +252,7 @@ hints and 2 hearts; Normal is 3 and 3. The puzzles themselves don't change.
 - `src/game/maker.ts`: the puzzle maker's check, difficulty rating and share codes.
 - `src/game/techniques.ts`: solving by hand (singles, naked pairs, pointing pairs, X-wings), which
   names a hint's technique.
-- `src/game/lessons.ts`: the technique school's four lessons.
+- `src/game/lessons.ts`: the school's four technique lessons and eight rule lessons.
 - `src/game/state.ts`: the rules of every mode, the weekly gauntlet, ascensions, hints, relics and
   style unlocks.
 - `src/game/catalog.ts`: the styles, relics, twists, ascensions and Classic levels.

@@ -7,7 +7,7 @@ AGENTS.md.
 ## Current state
 
 Ninefold is a number-placement puzzle (every row, column and box holds each digit once) with two
-modes, a technique school, a puzzle maker and ten unlockable art styles. Classic plays a 9x9 board
+modes, a school (technique and rule lessons), a puzzle maker and ten unlockable art styles. Classic plays a 9x9 board
 at Easy, Normal, Hard, Killer, Thermo, Arrow, Kropki, Sandwich or Jigsaw, plus a daily puzzle seeded
 by the date (each one solved stamps the calendar), a 6x6 daily mini beside it, and the weekly gauntlet (a seeded board a day, scored over the week);
 Delve is a run of floors (4x4, then 6x6, then 9x9 with fewer givens) with hearts, hints and relics
@@ -18,8 +18,9 @@ unlocks, and a full calendar month earns the tenth (Almanac); the worn style red
 Implemented today:
 
 - One scene (`GameScene`) with five screens (`screen`: `menu`, `styles`, `school`, `calendar`,
-  `board`) and cards over the board for the phases `lesson` (a lesson's opening card), `solved`
-  (Classic, daily, mini, weekly, shared, and a learned lesson's stamp), `relic` (a cleared Delve
+  `board`) and cards over the board for the phases `lesson` (a lesson's or rule lesson's opening
+  card), `rules` (a board's New rule card), `solved`
+  (Classic, daily, mini, weekly, shared, and a learned lesson's or rule's stamp), `relic` (a cleared Delve
   floor), `over` (a Delve run out of hearts) and `checked` (the puzzle maker's check card).
 - Jigsaw (`Shape.regions`, each cell's region): `boxOf` returns the region, so `units`, `peersOf`,
   the solver, `explain` (its pointing pair reads the box units) and the Keystone all treat regions as
@@ -91,7 +92,22 @@ Implemented today:
   candidates noted, one hint) under its opening card (`phase` `lesson`); `beginLesson` starts play.
   `afterFill` ends it once `target` is right: `learned` adds the technique to `Progress.lessons`
   and shows the stamp card (`phase` `solved`, a `learned` event). Lessons count nothing else and are
-  never saved as the board in play.
+  never saved as the board in play. The school screen has two tabs (the scene's `schoolTab`,
+  `tab-techniques` and `tab-rules`).
+- Rule lessons (`RULE_LESSONS` in `lessons.ts`, a `Rule` is one of `BOARD_TWISTS`): a 6x6 board per
+  board rule, dealt by `rulePuzzle` from a fixed `seed` (each picked so the board has a few
+  solutions without its rule, so the rule is needed). `startRule` deals one (`mode` `rule`, `rule`
+  its index, `RULE_HINTS` hints) under its opening card (`phase` `lesson`, the `<rule>Lesson` text);
+  solving the board stamps `Progress.rules` (a `learned` event) and counts nothing else; never saved
+  as the board in play. Cards `rule-0`..`rule-7`. Changing `makePuzzle`'s use of randomness changes
+  these boards: check each still needs its rule (`countSolutions` on the plain shape gives more than one).
+- The New rule card (`phase` `rules`): `boardRules(s)` lists the twists on the board in play (a
+  Delve floor's, a gauntlet day's, a Classic level's own and a rule lesson's). `meetRules`, called
+  by `startClassic`, `startWeekly` and `nextFloor`, shows the card when one of them isn't in
+  `Progress.met` yet, and adds them; `startRule` adds its rule too. The card names each twist with
+  its `rule` text and points to the School's Rules tab while a board rule is unstamped; Start
+  (`beginLesson`) begins play, and the clock waits. A board saved under it reloads as `playing`. On
+  Classic, gauntlet and rule lesson boards the panel's relics row shows each rule's `<rule>Blurb`.
 - The calendar: `solved` adds each daily's `dailyDate` to `Progress.dailyDays` (sorted, once);
   `stampedDays` reads a month's, `daysIn` its length and `fullMonths` how many months are full,
   which unlocks `MONTH_STYLE` (Almanac). The scene's `calMonth` is the month shown (year * 12 +
@@ -173,6 +189,9 @@ Missing or rough:
   could grade them, but they don't use it yet, and it knows no extra rule.
 - The calendar can't fill a missed day late, so a full month needs every day's daily on its day.
 - Only four lessons, all 6x6; the hint can name a naked single, which has no lesson.
+- Rule lessons are whole small boards to solve, not one marked step like the technique lessons,
+  and `explain` knows no extra rule, so a hint there mostly reveals its digit. The New rule card
+  shows once per rule per device; after that only the panel's reminder and the School explain it.
 - `docs/screenshots/all-styles.webp`, `style-picker.webp`, `menu.webp`, `upright-board.webp` (a
   390x844 phone at 2x) and `cover.png` are not made by
   the test; refresh them by hand (a Playwright script that sets `ninefold-progress` with every style
@@ -198,13 +217,13 @@ File map (`src/`):
 - `game/maker.ts`: `VARIANTS`/`Variant`, `variantOf`, `MAKER_SIZES`, `RATINGS`/`Rating`, `CHECK_LIMIT`,
   `MakerCheck`, `clashes`, `rate`, `check`, `encode`, `decode` and `playable`. No Phaser.
 - `game/techniques.ts`: `TECHNIQUES`/`Technique`, `Step`, `candidates` and `explain`. No Phaser.
-- `game/lessons.ts`: `Lesson`, `LESSONS` and `lessonPuzzle`.
+- `game/lessons.ts`: `Lesson`, `LESSONS` and `lessonPuzzle`; `Rule`, `RuleLesson`, `RULE_LESSONS` and `rulePuzzle`.
 - `game/state.ts`: the tuning (`CLASSIC_GIVENS`, `HINT_NOTE_MS`, `DAILY_LEVEL`, `MINI_SIZE`, `MINI_GIVENS`, `miniSeed`, `classicHints`, `delveHearts`,
   `DELVE_HINTS`, `MAX_HEARTS`, `RELIC_OFFER`, `SEER_CELLS`, `FAST_MS`, `HARD_FLOOR`, `FLOORS`,
   `DEEPER_EVERY`, `MIN_GIVENS`, `TWIST_FLOOR`, `BOSS_EVERY`, `BOSS_GIVENS`, `TWIST_GIVENS`, `CLOCK_MS`,
   `LEVEL_EXTRA`, `ASCEND_FLOOR`, `ASCENT_GIVENS`, `ASCENT`, `GAUNTLET`, `GAUNTLET_SCORE`),
   `FloorPlan` and `planFloor`, `Progress`, `UNLOCKS`, `GameEvent`, `GameState` and the actions (`newGame`, `startClassic`,
-  `startDaily`, `startMini`, `startWeekly`, `startDelve`, `startLesson`, `beginLesson`, `lessonOf`, `daysIn`, `fullMonths`, `stampedDays`, `notesLocked`, `ascensionOpen`, `weekDay`, `weekSeed`, `weekScores`, `gauntletScore`, `select`, `toggleNotes`, `canEnter`, `enter`, `erase`, `hint`, `hasTwist`, `clockLeft`,
+  `startDaily`, `startMini`, `startWeekly`, `startDelve`, `startLesson`, `startRule`, `beginLesson`, `lessonOf`, `ruleOf`, `boardRules`, `RULE_HINTS`, `daysIn`, `fullMonths`, `stampedDays`, `notesLocked`, `ascensionOpen`, `weekDay`, `weekSeed`, `weekScores`, `gauntletScore`, `select`, `toggleNotes`, `canEnter`, `enter`, `erase`, `hint`, `hasTwist`, `clockLeft`,
   `takeRelic`, `chooseStyle`, `toMenu`, `tick`, `unlock`, `isRight`, `digitsLeft`, and the maker's
   `blankBoard`, `startMaker`, `makerShape`, `makerResize`, `makerVariant`, `checkMaker`, `backToMaker`,
   `playMade` and `startCode`). Only this file changes `GameState`.
@@ -274,9 +293,9 @@ Persistence: three `localStorage` keys of its own (and `ninefold-trophies`, kept
 in `save.ts`: the `BOARD_FIELDS` of `GameState` plus `LATER_FIELDS` (`week`, `weekDay`, `ascent`, `ascended`, which a save from before them may lack and then load as their defaults), written by `update` whenever the scene is dirty and
 every `SAVE_EVERY_MS` of board time, and removed once the phase is neither `playing` nor `relic` (the maker's `checked` saves as `playing`), or the board is a lesson; a Jigsaw puzzle carries its `regions`);
 `create` restores it, straight onto the board or the relic offer. `ninefold-progress` holds `Progress` (`solved`, `flawless`,
-`noHint`, `hard`, `fast`, `bestFloor`, `bosses`, `daily`, `dailyStreak`, `bestStreak`, `climbed`, `week`, `weekScores` (seven numbers, -1 not played), `bestWeek`, `dailyDays`, `mini`, `miniBest`, `lessons`, `style`, `unlocked`; a save from before `dailyDays` gets its `daily` stamped, and one
+`noHint`, `hard`, `fast`, `bestFloor`, `bosses`, `daily`, `dailyStreak`, `bestStreak`, `climbed`, `week`, `weekScores` (seven numbers, -1 not played), `bestWeek`, `dailyDays`, `mini`, `miniBest`, `lessons`, `rules`, `met`, `style`, `unlocked`; a save from before `dailyDays` gets its `daily` stamped, and one
 from before ascensions with `bestFloor` at `ASCEND_FLOOR` or deeper gets `climbed` 1). It is written when a board is
-solved or a gauntlet board starts (that uses up the day's try), a style unlocks, a lesson is learned or an ascension opens, a Delve run ends or a style is picked. `loadProgress` keeps only known
+solved or a gauntlet board starts (that uses up the day's try), a board's New rule card or a rule lesson opens, a style unlocks, a lesson or rule is learned or an ascension opens, a Delve run ends or a style is picked. `loadProgress` keeps only known
 styles and re-checks `UNLOCKS`.
 
 Randomness and timing: `makePuzzle`, `jigsawShape` and the relic offer use `Math.random`, except the daily puzzle,
@@ -338,7 +357,7 @@ digit, Erase or Hint that can't be used, a disabled pad key and a locked style.
   and its `state` (copied through JSON, without `events`), `screen`, `cellSpots` (`{ cell, x, y,
   w, h }` per cell of the board, in view pixels) and `buttons` (spots by id: `daily`, `mini`, `easy`,
   `normal`, `hard`, `killer`, `thermo`, `arrow`, `kropki`, `sandwich`, `jigsaw`, `weekly`, `delve`, `ascent-down`, `ascent-up` (once an ascension is open), `styles`, `school`, `calendar`, `maker`, `menu`, `key-1`..`key-9`, `notes`, `erase`, `undo`, `hint`,
-  `relic-0`..`relic-2`, `next`, `done`, `again`, `back`, `style-<id>`, `lesson-0`..`lesson-3`, `start`, `month-prev`, `month-next`; on the maker `size`, `rules`, `erase`, `check`, `paste`, and on its card `play`, `copy`, `edit`).
+  `relic-0`..`relic-2`, `next`, `done`, `again`, `back`, `style-<id>`, `tab-techniques`, `tab-rules`, `lesson-0`..`lesson-3` (Techniques tab), `rule-0`..`rule-7` (Rules tab), `start`, `month-prev`, `month-next`; on the maker `size`, `rules`, `erase`, `check`, `paste`, and on its card `play`, `copy`, `edit`).
 - Inputs: it taps `delve`, taps cells from `cellSpots` and pad keys from `buttons`, toggles
   `notes`, taps `erase` and `relic-0`. It never uses hints and stays on Delve floors 1 and 2.
 - The playthrough also reads `ninefold-trophies` (only `firstSolve` after floor 1).
@@ -363,6 +382,9 @@ digit, Erase or Hint that can't be used, a disabled pad key and a locked style.
   until a step needs the technique alone (`used` is just it), add it to `LESSONS` with its texts
   (`<id>Name`, `<id>Blurb`, `<id>Lesson`, `<id>Task`), and a technique `explain` doesn't know goes
   into `TECHNIQUES` (by difficulty) with its elimination. More than four needs more `school.cards`.
+- **Add a rule lesson** (for a new board twist): its entry in `RULE_LESSONS` with a seed whose board
+  `countSolutions` finds a few solutions for on the plain shape, its `<id>Blurb` and `<id>Lesson`
+  texts, and in `rulePuzzle` how its shape differs. More than eight needs more `school.ruleCards`.
 - **Add a board rule** (like Killer or Thermo): its data on `Puzzle` and `Rules`, a maker run from
   `makePuzzle` for a new `Extra` in `EXTRAS` (and its data in `hasRules`), its check in `allowed` (keep it cheap: it runs per candidate), its
   drawing in `drawBoard`, then a Classic level (`LEVELS`, `CLASSIC_GIVENS`, `LEVEL_EXTRA` and a
@@ -372,7 +394,8 @@ digit, Erase or Hint that can't be used, a disabled pad key and a locked style.
   the run applies it, and the README's table.
 - **Add a twist**: its id in `TWISTS` with `TWIST_INFO` and its two texts, its `TWIST_GIVENS`, its
   rule where it applies (`sudoku.ts` for a board rule, `tick`, `hint` or `solved` otherwise), how
-  the board or panel shows it in `GameScene`, and the README's twist table. A boss floor draws its
+  the board or panel shows it in `GameScene`, the README's twist table, and for a board twist a rule
+  lesson (above). A boss floor draws its
   two twists from the two lists in `planFloor`.
 - **Add a relic**: its id and `RELIC_INFO` in `catalog.ts` (and `UNIQUE_RELICS` if it is held once), its effect in `takeRelic`, `nextFloor`,
   `enter`, `afterFill`, `solved` or `loseHearts`, an emblem in `drawRelicIcon`, a README row and a case in the test's `switch`. More

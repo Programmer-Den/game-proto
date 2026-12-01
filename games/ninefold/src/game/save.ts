@@ -1,4 +1,4 @@
-import { STYLES } from './catalog';
+import { BOARD_TWISTS, STYLES, TWISTS } from './catalog';
 import { decode, encode } from './maker';
 import type { Shape } from './sudoku';
 import { TECHNIQUES } from './techniques';
@@ -31,6 +31,8 @@ export function loadProgress(): Progress {
       if (Array.isArray(saved.weekScores) && saved.weekScores.length === GAUNTLET.length && saved.weekScores.every(Number.isFinite)) p.weekScores = saved.weekScores;
       if (Array.isArray(saved.dailyDays)) p.dailyDays = [...new Set<number>(saved.dailyDays.filter(Number.isFinite))].sort((a, b) => a - b);
       if (Array.isArray(saved.lessons)) p.lessons = TECHNIQUES.filter((t) => saved.lessons.includes(t));
+      if (Array.isArray(saved.rules)) p.rules = BOARD_TWISTS.filter((r) => saved.rules.includes(r));
+      if (Array.isArray(saved.met)) p.met = TWISTS.filter((r) => saved.met.includes(r));
       if (Array.isArray(saved.unlocked)) p.unlocked = STYLES.filter((s) => s === 'paper' || saved.unlocked.includes(s));
       if (p.unlocked.includes(saved.style)) p.style = saved.style;
     }
@@ -57,9 +59,10 @@ export function saveProgress(p: Progress) {
 export function saveBoard(s: GameState) {
   try {
     // A lesson is short and starts over from the school, so it isn't kept.
-    // The maker's board stays saved under its check card, which reopens as the board.
-    const phase = s.phase === 'checked' ? 'playing' : s.phase;
-    if ((phase === 'playing' || phase === 'relic') && s.mode !== 'lesson') {
+    // The maker's board stays saved under its check card, which reopens as the board, and a board
+    // under its rules card is kept as in play (the card has done its job once shown).
+    const phase = s.phase === 'checked' || s.phase === 'rules' ? 'playing' : s.phase;
+    if ((phase === 'playing' || phase === 'relic') && s.mode !== 'lesson' && s.mode !== 'rule') {
       const fields = Object.fromEntries([...BOARD_FIELDS, ...LATER_FIELDS].map((k) => [k, s[k]]));
       localStorage.setItem(BOARD_KEY, JSON.stringify({ ...fields, phase }));
     } else localStorage.removeItem(BOARD_KEY);

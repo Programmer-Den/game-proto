@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 import { playMusic, playSting, ui } from '../../../../shared/audio';
 import { viewFrame, viewSize } from '../../../../shared/scaling';
 import { settings } from '../../../../shared/settings';
-import { ASCENSION_RULES, LEVELS, MONTH_STYLE, RELIC_INFO, STYLES, STYLE_INFO, TWIST_INFO, type Level, type RelicId, type StyleId, type Twist } from '../game/catalog';
-import { LESSONS } from '../game/lessons';
+import { ASCENSION_RULES, BOARD_TWISTS, LEVELS, MONTH_STYLE, RELIC_INFO, STYLES, STYLE_INFO, TWIST_INFO, type Level, type RelicId, type StyleId, type Twist } from '../game/catalog';
+import { LESSONS, RULE_LESSONS, type Rule } from '../game/lessons';
 import { clashes, encode, variantOf } from '../game/maker';
 import { loadBoard, loadMaker, loadProgress, saveBoard, saveMaker, saveProgress } from '../game/save';
 import {
-  ascensionOpen, backToMaker, beginLesson, canEnter, canUndo, checkMaker, chooseStyle, clockLeft, dailyStreakNow, daysIn, undoMove, digitsLeft, enter, erase, GAUNTLET, hasTwist, hint, HINT_NOTE_MS, isRight, lessonOf,
+  ascensionOpen, backToMaker, beginLesson, boardRules, canEnter, canUndo, checkMaker, chooseStyle, clockLeft, dailyStreakNow, daysIn, undoMove, digitsLeft, enter, erase, GAUNTLET, hasTwist, hint, HINT_NOTE_MS, isRight, lessonOf, ruleOf, startRule,
   makerResize, makerVariant, newGame, notesLocked, playMade, select, stampedDays, startClassic, startCode, startDaily, startDelve, startLesson, startMaker, startMini, startWeekly, takeRelic, tick,
   toggleNotes, toMenu, weekDay, weekScores, type FloorPlan, type GameState,
 } from '../game/state';
@@ -68,6 +68,8 @@ export class GameScene extends Phaser.Scene {
   private clueTexts: Phaser.GameObjects.Text[] = [];
   /** The ascension the menu's Delve button starts at. */
   private pickAscent = 0;
+  /** The school's open tab: its technique lessons or its rule lessons. */
+  private schoolTab: 'techniques' | 'rules' = 'techniques';
   /** Everything drawn for the current screen and overlay, rebuilt when `layerKey` changes. */
   private parts: Part[] = [];
   private layerKey = '';
@@ -298,6 +300,8 @@ export class GameScene extends Phaser.Scene {
       switch (e.type) {
         case 'board':
           this.screen = 'board';
+          // The rules it explains are kept as met (`Progress.met`) once its card is up.
+          if (s.phase === 'rules' || s.mode === 'rule') saveProgress(s.progress);
           break;
         case 'placed':
           SFX('place');
@@ -743,9 +747,12 @@ export class GameScene extends Phaser.Scene {
     pt.hint.setText(hasTwist(s, 'sealed') ? t('hintSealed') : t('hintButton', { n: s.hintsLeft }));
     pt.notes.setText(notesLocked(s) ? t('notesLocked') : s.notesMode ? t('notesOn') : t('notesOff'));
     // The relics row: the hint's technique for a few seconds, else a lesson's task or the run's relics.
+    // A board with a rule of its own (a Classic level, a gauntlet day or a rule lesson) names it there.
     const lesson = lessonOf(s);
+    const rule = ruleOf(s);
     const note = s.hintNote && s.timeMs - s.hintAt < HINT_NOTE_MS ? t('hintUsed', { technique: s.hintNote === 'revealed' ? t('revealed') : this.techniqueName(s.hintNote) }) : '';
-    pt.relics?.setText(note || (lesson ? t(lesson.task) : s.mode === 'delve' ? this.relicLine() : ''));
+    const rules = boardRules(s).map((r) => `${t(TWIST_INFO[r].name)}: ${t(`${r as Rule}Blurb`)}`).join(' ');
+    pt.relics?.setText(note || (lesson ? t(lesson.task) : rule ? t('ruleTask', { rule: t(`${rule.id}Blurb`) }) : s.mode === 'delve' ? this.relicLine() : rules));
   }
 
   private techniqueName(technique: Technique) {
@@ -766,7 +773,7 @@ export class GameScene extends Phaser.Scene {
     // The menu's daily button depends on today's date, so the menu is rebuilt when the date changes.
     const today = this.screen === 'menu' ? dailySeed(new Date()) : 0;
     const variant = s.puzzle ? variantOf(s.puzzle) : '';
-    return `${this.screen}|${s.phase}|${s.progress.style}|${s.puzzle?.size ?? 0}|${variant}|${s.floor}|${s.relicOffer.join()}|${s.mode}|${today}|${this.pickAscent}|${s.lesson}|${this.calMonth}`;
+    return `${this.screen}|${s.phase}|${s.progress.style}|${s.puzzle?.size ?? 0}|${variant}|${s.floor}|${s.relicOffer.join()}|${s.mode}|${today}|${this.pickAscent}|${s.lesson}|${s.rule}|${this.schoolTab}|${this.calMonth}`;
   }
 
   private buildLayer() {
@@ -783,7 +790,8 @@ export class GameScene extends Phaser.Scene {
       this.buildPanel();
       const phase = this.state.phase;
       if (phase === 'lesson') this.buildLessonIntro();
-      if (phase === 'solved') (this.state.mode === 'lesson' ? this.buildLearned() : this.buildSolved());
+      if (phase === 'rules') this.buildRulesCard();
+      if (phase === 'solved') (this.state.mode === 'lesson' || this.state.mode === 'rule' ? this.buildLearned() : this.buildSolved());
       if (phase === 'relic') this.buildRelics();
       if (phase === 'over') this.buildOver();
       if (phase === 'checked') this.buildCheck();
@@ -914,7 +922,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     }
     const delveLine = ascent ? t('ascentLine', { n: ascent, rule: t(ASCENSION_RULES[ascent - 1]) }) : p.bestFloor ? t('bestFloor', { n: p.bestFloor }) : t('delveBlurb');
     this.text(m.delve.x, m.delve.y + 40, delveLine, 13, undefined, { wordWrap: { width: m.box.w - 30 } });
-    this.button('school', m.school.x, m.school.y, m.school.w, m.school.h, `${t('school')} ${p.lessons.length}/${LESSONS.length}`, () => {
+    this.button('school', m.school.x, m.school.y, m.school.w, m.school.h, `${t('school')} ${p.lessons.length + p.rules.length}/${LESSONS.length + RULE_LESSONS.length}`, () => {
       ui('click');
       this.screen = 'school';
     }, m.bottomFont);
@@ -1018,14 +1026,42 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     }, 17);
   }
 
-  /** The technique school: a card per lesson, stamped once learned; a tap opens it. */
+  /**
+   * The school: a tab of technique lessons and a tab of rule lessons, a card per lesson, stamped
+   * once learned; a tap opens it.
+   */
   private buildSchool() {
     const p = this.state.progress;
     const th = this.theme;
     const S = this.L.school;
     this.text(S.title.x, S.title.y, t('schoolTitle'), 30, th.accent);
     this.backButton();
-    this.text(S.line.x, S.line.y, t('schoolLine', { n: p.lessons.length, of: LESSONS.length }), 15, undefined, { wordWrap: { width: this.L.view.w - 80 } });
+    const tabs = [
+      { id: 'techniques', caption: t('techniquesTab', { n: p.lessons.length, of: LESSONS.length }) },
+      { id: 'rules', caption: t('rulesTab', { n: p.rules.length, of: RULE_LESSONS.length }) },
+    ] as const;
+    tabs.forEach((tab, k) => {
+      const x = S.tabs.xs[k];
+      this.button(`tab-${tab.id}`, x, S.tabs.y, S.tabs.w, S.tabs.h, tab.caption, () => {
+        ui('click');
+        this.schoolTab = tab.id;
+      }, 16);
+      // The open tab is ringed in the accent colour.
+      if (this.schoolTab === tab.id) {
+        const r = Math.min(th.radius, 12);
+        this.add_(this.add.graphics().setDepth(UI_DEPTH + 2)).lineStyle(3, hex(th.accent), 1).strokeRoundedRect(x - S.tabs.w / 2 - 4, S.tabs.y - S.tabs.h / 2 - 4, S.tabs.w + 8, S.tabs.h + 8, r + 3);
+      }
+    });
+    const line = this.schoolTab === 'rules' ? t('rulesLine', { n: p.rules.length, of: RULE_LESSONS.length }) : t('schoolLine', { n: p.lessons.length, of: LESSONS.length });
+    this.text(S.line.x, S.line.y, line, 15, undefined, { wordWrap: { width: this.L.view.w - 80 } });
+    if (this.schoolTab === 'rules') this.buildRuleCards();
+    else this.buildLessonCards();
+  }
+
+  private buildLessonCards() {
+    const p = this.state.progress;
+    const th = this.theme;
+    const S = this.L.school;
     LESSONS.forEach((lesson, k) => {
       const cols = S.cards.xs.length;
       const x = S.cards.xs[k % cols];
@@ -1041,14 +1077,44 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
       if (done) this.drawStamp(g, sx, y - 10, 34, hex(th.accent));
       else g.lineStyle(2, hex(th.text), 0.35).strokeCircle(sx, y - 10, 34);
       this.text(sx, y + 44, done ? t('lessonStamped') : t('lessonOpen'), 12, th.text).setAlpha(done ? 1 : 0.75);
-      const zone = this.add_(this.add.zone(x, y, w, h).setDepth(UI_DEPTH + 3).setInteractive({ useHandCursor: true }));
-      zone.on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
-        e.stopPropagation();
-        ui('click');
-        startLesson(this.state, k);
-      });
-      this.buttons[`lesson-${k}`] = { x: this.fx + x, y: this.fy + y, w, h };
+      this.cardZone(`lesson-${k}`, x, y, w, h, () => startLesson(this.state, k));
     });
+  }
+
+  /** The rule lessons: a smaller card per board rule, its name, what it asks and its stamp. */
+  private buildRuleCards() {
+    const p = this.state.progress;
+    const th = this.theme;
+    const R = this.L.school.ruleCards;
+    RULE_LESSONS.forEach((lesson, k) => {
+      const cols = R.xs.length;
+      const x = R.xs[k % cols];
+      const y = R.ys[Math.floor(k / cols)];
+      const { w, h } = R;
+      const done = p.rules.includes(lesson.id);
+      this.box(x - w / 2, y - h / 2, w, h, UI_DEPTH, undefined, Math.max(0.9, th.panelAlpha));
+      const left = x - w / 2 + 16;
+      this.add_(this.add.text(left, y - h / 2 + 26, t(TWIST_INFO[lesson.id].name), { fontFamily: th.font, fontSize: '19px', color: th.accent, fontStyle: 'bold' }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 2));
+      this.add_(this.add.text(left, y - h / 2 + 48, t(`${lesson.id}Blurb`), { fontFamily: th.font, fontSize: '13px', color: th.text, wordWrap: { width: w - 32 } }).setOrigin(0, 0).setDepth(UI_DEPTH + 2));
+      const g = this.add_(this.add.graphics().setDepth(UI_DEPTH + 1));
+      const sx = x + w / 2 - 28;
+      const sy = y - h / 2 + 26;
+      if (done) this.drawStamp(g, sx, sy, 16, hex(th.accent));
+      else g.lineStyle(2, hex(th.text), 0.35).strokeCircle(sx, sy, 16);
+      this.add_(this.add.text(left, y + h / 2 - 16, done ? t('lessonStamped') : t('lessonOpen'), { fontFamily: th.font, fontSize: '12px', color: th.text }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 2)).setAlpha(done ? 1 : 0.75);
+      this.cardZone(`rule-${k}`, x, y, w, h, () => startRule(this.state, k));
+    });
+  }
+
+  /** A whole card that opens something when tapped; registered for the test as `id`. */
+  private cardZone(id: string, x: number, y: number, w: number, h: number, onTap: () => void) {
+    const zone = this.add_(this.add.zone(x, y, w, h).setDepth(UI_DEPTH + 3).setInteractive({ useHandCursor: true }));
+    zone.on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      ui('click');
+      onTap();
+    });
+    this.buttons[id] = { x: this.fx + x, y: this.fy + y, w, h };
   }
 
   /** The calendar: a month of days, each solved daily stamped, with arrows to earlier months. */
@@ -1097,16 +1163,42 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     this.text(C.goal.x, C.goal.y, earned ? t('calendarDone') : t('calendarGoal'), 14, undefined, { wordWrap: { width: this.L.view.w - 80 } });
   }
 
-  /** A lesson's opening card: what its technique is, and Start. */
+  /** A lesson's opening card: what its technique (or rule) is, and Start. */
   private buildLessonIntro() {
-    const lesson = lessonOf(this.state)!;
+    const lesson = lessonOf(this.state);
+    const rule = ruleOf(this.state);
     const th = this.theme;
     const E = this.L.end;
     this.dim();
     const from = this.parts.length;
     this.box(E.x - E.w / 2, E.y - E.h / 2, E.w, E.h, UI_DEPTH, undefined, Math.max(0.95, th.panelAlpha));
-    this.text(E.x, E.y - E.h / 2 + 36, this.techniqueName(lesson.id), 28, th.accent);
-    this.text(E.x, E.y - 12, t(lesson.text), 15, undefined, { wordWrap: { width: E.w - 48 } });
+    this.text(E.x, E.y - E.h / 2 + 36, lesson ? this.techniqueName(lesson.id) : t(TWIST_INFO[rule!.id].name), 28, th.accent);
+    this.text(E.x, E.y - 12, lesson ? t(lesson.text) : t(`${rule!.id}Lesson`), 15, undefined, { wordWrap: { width: E.w - 48 } });
+    this.button('start', E.x, this.L.endButtons.y, this.L.endButtons.w, this.L.endButtons.h, t('start'), () => {
+      ui('click');
+      beginLesson(this.state);
+    });
+    this.raise(from);
+  }
+
+  /**
+   * The rules card over a board that brings a rule the player hasn't met: each twist on the board
+   * with what it asks, a pointer to the School's practice boards, and Start.
+   */
+  private buildRulesCard() {
+    const s = this.state;
+    const th = this.theme;
+    const E = this.L.end;
+    const rules = boardRules(s);
+    this.dim();
+    const from = this.parts.length;
+    this.box(E.x - E.w / 2, E.y - E.h / 2, E.w, E.h, UI_DEPTH, undefined, Math.max(0.95, th.panelAlpha));
+    this.text(E.x, E.y - E.h / 2 + 36, t('newRule', { n: rules.length }), 28, th.accent);
+    const body = rules.map((r) => `${t(TWIST_INFO[r].name)}: ${t(TWIST_INFO[r].rule)}`).join('\n');
+    this.text(E.x, E.y - 22, body, 15, undefined, { wordWrap: { width: E.w - 48 } });
+    if (rules.some((r) => (BOARD_TWISTS as readonly Twist[]).includes(r) && !s.progress.rules.includes(r as Rule))) {
+      this.text(E.x, E.y + 44, t('rulesPractice'), 13, undefined, { wordWrap: { width: E.w - 48 } }).setAlpha(0.8);
+    }
     this.button('start', E.x, this.L.endButtons.y, this.L.endButtons.w, this.L.endButtons.h, t('start'), () => {
       ui('click');
       beginLesson(this.state);
@@ -1117,7 +1209,8 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
   /** A learned lesson's card: its stamp, and on to the next lesson or back to the school. */
   private buildLearned() {
     const s = this.state;
-    const lesson = lessonOf(s)!;
+    const lesson = lessonOf(s);
+    const rule = ruleOf(s);
     const th = this.theme;
     const E = this.L.end;
     this.dim();
@@ -1126,13 +1219,15 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     this.text(E.x, E.y - 100, t('learned'), 32, th.accent);
     const g = this.add_(this.add.graphics().setDepth(UI_DEPTH + 1));
     this.drawStamp(g, E.x, E.y - 38, 28, hex(th.accent));
-    this.text(E.x, E.y + 22, t('learnedLine', { technique: this.techniqueName(lesson.id) }), 15, undefined, { wordWrap: { width: E.w - 48 } });
-    const next = s.lesson + 1 < LESSONS.length;
+    const line = lesson ? t('learnedLine', { technique: this.techniqueName(lesson.id) }) : t('ruleLearnedLine', { rule: t(TWIST_INFO[rule!.id].name) });
+    this.text(E.x, E.y + 22, line, 15, undefined, { wordWrap: { width: E.w - 48 } });
+    const next = lesson ? s.lesson + 1 < LESSONS.length : s.rule + 1 < RULE_LESSONS.length;
     const B = this.L.endButtons;
     if (next) {
-      this.button('next', B.xs[0], B.y, B.w, B.h, t('nextLesson'), () => {
+      this.button('next', B.xs[0], B.y, B.w, B.h, lesson ? t('nextLesson') : t('nextRule'), () => {
         ui('click');
-        startLesson(this.state, this.state.lesson + 1);
+        if (lesson) startLesson(this.state, this.state.lesson + 1);
+        else startRule(this.state, this.state.rule + 1);
       }, 17);
     }
     this.button('done', next ? B.xs[1] : E.x, B.y, B.w, B.h, t('school'), () => {
@@ -1153,7 +1248,7 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     const left = (x: number, y: number, content: string, size: number, color?: string) =>
       this.add_(this.add.text(x, y, content, { fontFamily: th.font, fontSize: `${size}px`, color: color ?? th.text, fontStyle: th.bold ? 'bold' : '' }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 2));
     const twistIds: Twist[] = s.mode === 'delve' ? (s.plan?.twists ?? []) : s.mode === 'weekly' && GAUNTLET[s.weekDay]?.twist ? [GAUNTLET[s.weekDay].twist!] : [];
-    const modeName = { delve: t('delve'), daily: t('daily'), mini: t('mini'), weekly: t('weekly'), classic: t('classic'), lesson: t('schoolTitle'), maker: t('maker'), custom: t('custom') }[s.mode];
+    const modeName = { delve: t('delve'), daily: t('daily'), mini: t('mini'), weekly: t('weekly'), classic: t('classic'), lesson: t('schoolTitle'), rule: t('schoolTitle'), maker: t('maker'), custom: t('custom') }[s.mode];
     const ascent = s.mode === 'delve' && s.ascent ? [t('ascentTag', { n: s.ascent })] : [];
     const kicker = [modeName, ...ascent, ...twistIds.map((tw) => t(TWIST_INFO[tw].name))].join(' · ');
     const kickerText = left(panel.x + 24, panel.y + rows.kicker, kicker.toUpperCase(), 13).setAlpha(0.75);
@@ -1162,7 +1257,8 @@ ${played ? t('weeklyDone', { total }) : t('weeklyLine', { day: day + 1, total })
     if (kickerText.width > room) kickerText.setScale(room / kickerText.width);
     const lesson = lessonOf(s);
     const boardName = t('boardName', { variant: t(variantOf(p)), size: p.size });
-    const heading = lesson ? this.techniqueName(lesson.id) : s.mode === 'weekly' ? t('weeklyHeading', { day: s.weekDay + 1 })
+    const rule = ruleOf(s);
+    const heading = lesson ? this.techniqueName(lesson.id) : rule ? t(TWIST_INFO[rule.id].name) : s.mode === 'weekly' ? t('weeklyHeading', { day: s.weekDay + 1 })
       : s.mode === 'mini' ? t('miniHeading', { size: p.size }) : s.mode === 'maker' || s.mode === 'custom' ? boardName
         : s.mode !== 'delve' ? t(s.level) : s.plan?.boss ? t('bossFloor', { n: s.floor }) : t('floor', { n: s.floor, size: p.size });
     const h1 = left(panel.x + 24, panel.y + rows.heading, heading, 28, th.accent);

@@ -1,6 +1,6 @@
 import { byDifficulty } from '../../../../shared/settings';
 import { BOARD_TWISTS, MAX_ASCENT, PALETTE_STYLES, PRESSING_TWISTS, RELICS, STYLES, TWISTS, UNIQUE_RELICS, type Level, type RelicId, type StyleId, type Twist } from './catalog';
-import { LESSONS, lessonPuzzle } from './lessons';
+import { LESSONS, lessonPuzzle, RULE_LESSONS, rulePuzzle, type Rule } from './lessons';
 import { check, decode, playable, type MakerCheck, MAKER_SIZES, VARIANTS, variantOf, type Variant } from './maker';
 import { dailySeed, EXTRAS, jigsawShape, makePuzzle, nextDay, peersOf, seeded, SHAPES, shuffle, solve, units, type Extra, type Puzzle, type Random, type Shape } from './sudoku';
 import { candidates, explain, TECHNIQUES, type Technique } from './techniques';
@@ -29,6 +29,8 @@ export const classicHints = () => byDifficulty(5, 3, 2);
 export const delveHearts = () => byDifficulty(4, 3, 2);
 /** Hints a Delve run starts with; the Lantern adds more. */
 export const DELVE_HINTS = 1;
+/** Hints on a rule lesson's board. */
+export const RULE_HINTS = 2;
 /** The most hearts the Heartstone can raise a run to. */
 export const MAX_HEARTS = 5;
 /** Relics offered after a cleared floor. */
@@ -138,10 +140,14 @@ export function planFloor(floor: number, random: Random, ascent = 0): FloorPlan 
 
 const pick = <T>(items: readonly T[], random: Random) => items[Math.floor(random() * items.length)];
 
-/** `maker` is the puzzle maker's board, `custom` a puzzle it made (or one opened from a share code). */
-export type Mode = 'classic' | 'daily' | 'mini' | 'weekly' | 'delve' | 'lesson' | 'maker' | 'custom';
-/** `lesson` is a lesson's opening card, over its board, before play starts; `checked` the maker's check card. */
-export type Phase = 'menu' | 'lesson' | 'playing' | 'solved' | 'relic' | 'over' | 'checked';
+/** `maker` is the puzzle maker's board, `custom` a puzzle it made (or one opened from a share code), `rule` a rule lesson of the school. */
+export type Mode = 'classic' | 'daily' | 'mini' | 'weekly' | 'delve' | 'lesson' | 'rule' | 'maker' | 'custom';
+/**
+ * `lesson` is a lesson's (or rule lesson's) opening card, over its board, before play starts;
+ * `rules` the card that explains the rules a board brings the first time the player meets them;
+ * `checked` the maker's check card.
+ */
+export type Phase = 'menu' | 'lesson' | 'rules' | 'playing' | 'solved' | 'relic' | 'over' | 'checked';
 
 /** What a player has done across every board, saved by `save.ts`. */
 export interface Progress {
@@ -171,11 +177,15 @@ export interface Progress {
   miniBest: number;
   /** The school's lessons stamped. */
   lessons: Technique[];
+  /** The school's rule lessons stamped. */
+  rules: Rule[];
+  /** The twists the player has had explained, on a board's rules card or a rule lesson's opening card. */
+  met: Twist[];
   style: StyleId;
   unlocked: StyleId[];
 }
 
-export const newProgress = (): Progress => ({ solved: 0, flawless: 0, noHint: 0, hard: 0, fast: 0, bestFloor: 0, bosses: 0, daily: 0, dailyStreak: 0, bestStreak: 0, climbed: 0, week: 0, weekScores: GAUNTLET.map(() => -1), bestWeek: 0, dailyDays: [], mini: 0, miniBest: 0, lessons: [], style: 'paper', unlocked: ['paper'] });
+export const newProgress = (): Progress => ({ solved: 0, flawless: 0, noHint: 0, hard: 0, fast: 0, bestFloor: 0, bosses: 0, daily: 0, dailyStreak: 0, bestStreak: 0, climbed: 0, week: 0, weekScores: GAUNTLET.map(() => -1), bestWeek: 0, dailyDays: [], mini: 0, miniBest: 0, lessons: [], rules: [], met: [], style: 'paper', unlocked: ['paper'] });
 
 /** The highest Delve ascension open. */
 export const ascensionOpen = (p: Progress) => Math.min(MAX_ASCENT, p.climbed);
@@ -228,7 +238,7 @@ export type GameEvent =
   | { type: 'unlocked'; style: StyleId }
   | { type: 'relic'; relic: RelicId }
   | { type: 'hint'; cell: number }
-  | { type: 'learned'; lesson: Technique };
+  | { type: 'learned' };
 
 export interface GameState {
   phase: Phase;
@@ -280,6 +290,8 @@ export interface GameState {
   newStyles: StyleId[];
   /** The lesson in play (an index into `LESSONS`), -1 for none. */
   lesson: number;
+  /** The rule lesson in play (an index into `RULE_LESSONS`), -1 for none. */
+  rule: number;
   /** The technique the last hint used (`revealed` when none found it), and the board time it was given at. */
   hintNote: Technique | 'revealed' | null;
   hintAt: number;
@@ -295,7 +307,7 @@ export function newGame(progress: Progress): GameState {
   return {
     phase: 'menu', mode: 'classic', level: 'easy', puzzle: null, values: [], notes: [], selected: -1, notesMode: false,
     mistakes: 0, hintsLeft: 0, hintsUsed: 0, timeMs: 0, hearts: 0, maxHearts: 0, floor: 0, plan: null, upcoming: null, dailyDate: 0, week: 0, weekDay: 0, score: 0, weekTotal: 0, ascent: 0, ascended: 0, relics: [], relicOffer: [],
-    warded: false, streak: 0, keyHealed: 0, undo: [], doneUnits: [], newStyles: [], lesson: -1, hintNote: null, hintAt: 0, made: null, makerCheck: null, progress, events: [],
+    warded: false, streak: 0, keyHealed: 0, undo: [], doneUnits: [], newStyles: [], lesson: -1, rule: -1, hintNote: null, hintAt: 0, made: null, makerCheck: null, progress, events: [],
   };
 }
 
@@ -313,6 +325,7 @@ function load(s: GameState, puzzle: Puzzle) {
   s.undo = [];
   s.newStyles = [];
   s.lesson = -1;
+  s.rule = -1;
   s.hintNote = null;
   markDone(s);
   s.phase = 'playing';
@@ -328,6 +341,7 @@ export function startClassic(s: GameState, level: Level, random: Random = Math.r
   const shape = level === 'jigsaw' ? jigsawShape(9, random) : SHAPES[9];
   load(s, makePuzzle(shape, CLASSIC_GIVENS[level], random, LEVEL_EXTRA[level]));
   s.hintsLeft = classicHints();
+  meetRules(s);
 }
 
 /** Starts today's daily puzzle: the same board for everyone on that date. */
@@ -373,6 +387,7 @@ export function startWeekly(s: GameState, date: Date) {
   const shape = { ...SHAPES[9], ...(g.twist === 'diagonal' ? { diagonal: true } : {}) };
   load(s, makePuzzle(shape, g.givens, seeded(p.week * 10 + day), extraOf(g.twist ? [g.twist] : [])));
   s.hintsLeft = classicHints();
+  meetRules(s);
   return true;
 }
 
@@ -398,13 +413,61 @@ export function startLesson(s: GameState, index: number) {
   return true;
 }
 
-/** Leaves a lesson's opening card for its board. */
+/**
+ * Opens a rule lesson of the school: a small board with that rule, the same every time, under the
+ * card that explains the rule (`phase` `lesson`). Solving the board stamps the rule.
+ */
+export function startRule(s: GameState, index: number) {
+  const lesson = RULE_LESSONS[index];
+  if (!lesson) return false;
+  s.mode = 'rule';
+  s.level = 'normal';
+  s.dailyDate = 0;
+  s.plan = s.upcoming = null;
+  load(s, rulePuzzle(lesson));
+  s.rule = index;
+  s.hintsLeft = RULE_HINTS;
+  s.phase = 'lesson';
+  // Its card has explained the rule, so a board with it later needs no rules card for it.
+  if (!s.progress.met.includes(lesson.id)) s.progress.met = [...s.progress.met, lesson.id];
+  return true;
+}
+
+/** Leaves a lesson's opening card, or a board's rules card, for the board. */
 export function beginLesson(s: GameState) {
-  if (s.phase === 'lesson') s.phase = 'playing';
+  if (s.phase === 'lesson' || s.phase === 'rules') s.phase = 'playing';
 }
 
 /** The lesson in play, if any. */
 export const lessonOf = (s: GameState) => (s.mode === 'lesson' ? LESSONS[s.lesson] : undefined);
+
+/** The rule lesson in play, if any. */
+export const ruleOf = (s: GameState) => (s.mode === 'rule' ? RULE_LESSONS[s.rule] : undefined);
+
+/**
+ * The twists on the board in play: a Delve floor's, a gauntlet board's, a Classic level's own
+ * rule (Killer to Jigsaw) and a rule lesson's.
+ */
+export function boardRules(s: GameState): Twist[] {
+  if (s.mode === 'delve') return s.plan?.twists ?? [];
+  if (s.mode === 'weekly') return GAUNTLET[s.weekDay]?.twist ? [GAUNTLET[s.weekDay].twist!] : [];
+  if (s.mode === 'classic') return (TWISTS as readonly string[]).includes(s.level) ? [s.level as Twist] : [];
+  const rule = ruleOf(s);
+  return rule ? [rule.id] : [];
+}
+
+/**
+ * Shows the rules card over a board that brings a twist the player hasn't had explained yet
+ * (`phase` `rules`, until `beginLesson`); it names every twist on the board. A board the player
+ * knows every rule of starts at once.
+ */
+function meetRules(s: GameState) {
+  const p = s.progress;
+  const rules = boardRules(s);
+  if (rules.every((r) => p.met.includes(r))) return;
+  p.met = [...p.met, ...rules.filter((r) => !p.met.includes(r))];
+  s.phase = 'rules';
+}
 
 /** Starts a Delve run on floor 1, at an ascension that is open (0 for none). */
 export function startDelve(s: GameState, ascent = 0) {
@@ -437,6 +500,7 @@ function nextFloor(s: GameState) {
     const cell = empty.splice(Math.floor(Math.random() * empty.length), 1)[0];
     fill(s, cell);
   }
+  meetRules(s);
   // The Seer's cells are givens for the player, so a unit they complete is not celebrated.
   markDone(s);
   // Twin Sight pencils in every empty cell's candidates.
@@ -663,11 +727,20 @@ function learned(s: GameState, lesson: Technique) {
   if (!p.lessons.includes(lesson)) p.lessons = TECHNIQUES.filter((t) => t === lesson || p.lessons.includes(t));
   s.selected = -1;
   s.phase = 'solved';
-  s.events.push({ type: 'learned', lesson });
+  s.events.push({ type: 'learned' });
 }
 
 function solved(s: GameState) {
   const p = s.progress;
+  // A rule lesson stamps its rule and counts nothing else.
+  const rule = ruleOf(s);
+  if (rule) {
+    if (!p.rules.includes(rule.id)) p.rules = BOARD_TWISTS.filter((r) => r === rule.id || p.rules.includes(r));
+    s.selected = -1;
+    s.phase = 'solved';
+    s.events.push({ type: 'learned' });
+    return;
+  }
   // A puzzle from the maker or a share code counts for nothing: anyone can make an easy one.
   if (s.mode === 'custom') {
     s.selected = -1;
