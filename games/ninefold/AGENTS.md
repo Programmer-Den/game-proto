@@ -102,7 +102,10 @@ Implemented today:
   a Ward catches the floor's first. Erase clears a wrong digit, or an empty cell's notes. Notes mode
   toggles a bit per digit in `notes`. Hints: see above.
 - Finished rows, columns and boxes (`doneUnits`) flash once and stay tinted; picking a cell tints
-  its peers and every cell with the same right digit.
+  its peers and every cell with the same right digit, and rings the picked cell in the digits'
+  colour (`selText`, else `given`), whose notes take that colour too. On Stained Glass the tints
+  are washes over the box colours (peer 0.16, same 0.32, done 0.22) and the same digit is ringed
+  in `same` as well.
 - The daily streak: `solved` counts `Progress.dailyStreak` up when the daily solved is the day after
   the last one (`nextDay` in `sudoku.ts`), else starts it at 1, and keeps `bestStreak`; the menu's
   stats line shows `dailyStreakNow` (0 once a day is missed).
@@ -154,7 +157,13 @@ Implemented today:
   Parchment, Cosy Pixel, Star Chart, Carved Stone, Neon Arcade, Stained Glass and Almanac (a wall
   calendar), unlocked by `UNLOCKS` and picked on the style screen. `PALETTE_STYLES` are the nine
   before Almanac: Stained Glass and the Full palette trophy wait only for those. Fonts are the
-  device's own, so nothing is downloaded.
+  device's own, so nothing is downloaded. Every style keeps its digits readable (see "Check a
+  style's contrast" below); a style's optional `mark` replaces `accent` for lesson marks, the
+  lesson's target ring, the Diagonal lines and the calendar's stamps and today ring where `accent`
+  is faint on the cells and keys (Garden Markers). Text drawn straight on the backdrop (the menu's title and tagline, screen titles, the
+  school's line, the calendar's month and lines) goes through `onBackdrop`, which outlines it where it is faint there,
+  and the Sandwich sums take `text` or `given`, whichever reads better on the backdrop (`onBg`).
+  The style cards pick `text` or `given` by `contrast` with the card.
 
 Missing or rough:
 
@@ -357,7 +366,7 @@ digit, Erase or Hint that can't be used, a disabled pad key and a locked style.
   pad tools are the tightest spots).
 - **Add a style**: its id in `STYLES` (the order is the unlock order; Stained Glass waits for the
   `PALETTE_STYLES` before it), `STYLE_INFO` and its two texts, its goal in `UNLOCKS`, its `THEMES`
-  entry, a case in `drawDeco`, and the README row. `WIDE` lays the cards four across in three rows
+  entry (checked as below), a case in `drawDeco`, and the README row. `WIDE` lays the cards four across in three rows
   (twelve) and `TALL` two across in five (ten), so an eleventh style needs a sixth `TALL` row.
 - **Add a lesson**: find a board with a script that runs `explain` over seeded `makePuzzle` boards
   until a step needs the technique alone (`used` is just it), add it to `LESSONS` with its texts
@@ -380,6 +389,14 @@ digit, Erase or Hint that can't be used, a disabled pad key and a locked style.
 - **Retune**: the constants at the top of `state.ts`; mirror the first two `FLOORS` and the Normal
   hearts in the test.
 - **Board sizes**: `SHAPES` in `sudoku.ts`; the pad has nine keys, so boards go up to 9x9.
+- **Check a style's contrast** (WCAG ratios, `contrast` in `themes.ts`) after changing its
+  colours: `given` at least 4.5 on `cell`; `given` and `player` at least 3 on `cell`, `peer`,
+  `same`, `done` and `sel` (the digits are large and bold); `note` at least 3.5 on `cell` and
+  `peer`; `wrong` at least 3.5 on `wrongBg`; `text` at least 4.5 and `accent` and `heart` at least
+  3 on the panel; `keyText` at least 4.5 on `key`. The tints must tell apart at a glance: `peer`
+  from `cell`, `same` from `peer`, and `sel` from both (a colour difference of about 10 or more in
+  CIELAB), and `done` from `cell`. Then look at a busy board (picked cell, peers, same digits, a
+  finished row, a wrong digit and notes) and a Killer, Thermo and Arrow board in the style.
 - **Let the maker set another rule**: its data has to be edited on the board (new tools and taps),
   carried by the share code (a new variant letter or section after the regions, still read by
   `decode`'s pattern), checked by `check` (`countWithin` takes no `Rules` yet) and drawn as for a
