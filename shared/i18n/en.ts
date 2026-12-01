@@ -232,6 +232,8 @@ const en = {
   mapmakerCover: 'A bear surveyor charting a fog-covered island tile by tile',
   mazewrightCard: 'Plant hedges and towers on an open lawn to build the maze the beetles must walk, but never close the last way through.',
   shardlightCard: 'Bounce a lantern orb off your brass bar to break the dull panes out of thirty chapel windows, on a map of five chapels with a rose window at the end of each.',
+  quietMothCard: 'Program a little recon drone block by block to slip through houses at night, photograph its target and fly home unseen, one new command per contract.',
+  quietMothCover: 'A night-time floor plan of a house with a teal recon drone waiting by a camera’s sightline, beside a column of coloured program blocks',
   shardlightCover: 'A stained-glass window in a stone arch, half its coloured panes broken out so a glowing picture shows through, with a lantern orb above a brass bar',
   stonemateCard: 'Play chess with living statues, where every capture has its own scene: each attacker strikes its own way and each victim breaks its own way.',
   stonemateCover: 'A chessboard of marble and obsidian statues with glowing eyes, a white bishop firing a glowing rune bolt at a black knight',

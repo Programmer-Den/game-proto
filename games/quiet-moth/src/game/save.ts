@@ -1,0 +1,73 @@
+import { MISSIONS } from './missions';
+import { type Program, emptyProgram, readBlocks } from './program';
+
+/**
+ * Quiet Moth's progress, saved under `quiet-moth-progress`: the credits to spend on intel, the stars
+ * and best pay of every mission, the intel bought, each mission's last programs and a few counts the
+ * trophies read.
+ */
+
+export const PROGRESS_KEY = 'quiet-moth-progress';
+
+/** A mission's stars as bits: done, within par, quality. */
+export const STAR_DONE = 1;
+export const STAR_BLOCKS = 2;
+export const STAR_QUALITY = 4;
+export const starCount = (bits: number) => (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
+
+export interface Progress {
+  credits: number;
+  /** Credits earned in all. */
+  earned: number;
+  stars: number[];
+  /** The best pay of each mission; a replay pays only what it beats it by. */
+  best: number[];
+  /** Intel bought, by mission id. */
+  intel: Record<string, string[]>;
+  /** Each mission's programs as last flown or edited, one per drone. */
+  programs: Record<string, Program[]>;
+  flights: number;
+}
+
+export function emptyProgress(): Progress {
+  return { credits: 0, earned: 0, stars: MISSIONS.map(() => 0), best: MISSIONS.map(() => 0), intel: {}, programs: {}, flights: 0 };
+}
+
+const count = (v: unknown, max = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
+
+export function loadProgress(): Progress {
+  const p = emptyProgress();
+  try {
+    const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? '{}') as Partial<Progress> | null;
+    if (!raw || typeof raw !== 'object') return p;
+    p.credits = count(raw.credits);
+    p.earned = count(raw.earned);
+    p.flights = count(raw.flights);
+    if (Array.isArray(raw.stars)) p.stars = p.stars.map((_, i) => count(raw.stars![i], 7));
+    if (Array.isArray(raw.best)) p.best = p.best.map((_, i) => count(raw.best![i]));
+    for (const m of MISSIONS) {
+      const bought = raw.intel?.[m.id];
+      if (Array.isArray(bought)) p.intel[m.id] = m.intel.filter((i) => bought.includes(i.id)).map((i) => i.id);
+      const progs = raw.programs?.[m.id];
+      if (Array.isArray(progs))
+        p.programs[m.id] = Array.from({ length: m.drones ?? 1 }, (_, i) => {
+          const r = progs[i] as Partial<Program> | undefined;
+          return r && typeof r === 'object' ? { main: readBlocks(r.main), routine: readBlocks(r.routine) } : emptyProgram();
+        });
+    }
+  } catch {
+    // Unreadable: start afresh.
+  }
+  return p;
+}
+
+export function saveProgress(p: Progress) {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+  } catch {
+    // Storage can be blocked; the game still plays.
+  }
+}
+
+/** Whether a mission may be flown: the first, and each one after a mission done. */
+export const isOpen = (p: Progress, index: number) => index === 0 || (p.stars[index - 1] & STAR_DONE) !== 0;

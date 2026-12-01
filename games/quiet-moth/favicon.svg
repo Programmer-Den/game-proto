@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Quiet Moth</title>
+  <circle cx="7" cy="9" r="5" fill="#e37100"/>
+  <circle cx="25" cy="9" r="5" fill="#e37100"/>
+  <circle cx="7" cy="9" r="2.4" fill="#ffb787"/>
+  <circle cx="25" cy="9" r="2.4" fill="#ffb787"/>
+  <ellipse cx="16" cy="19.5" rx="13" ry="12" fill="#e37100"/>
+  <circle cx="10.5" cy="17.5" r="2.3" fill="#0d1117"/>
+  <circle cx="21.5" cy="17.5" r="2.3" fill="#0d1117"/>
+  <circle cx="11.3" cy="16.7" r="0.8" fill="#ffffff"/>
+  <circle cx="22.3" cy="16.7" r="0.8" fill="#ffffff"/>
+  <ellipse cx="16" cy="24" rx="4.6" ry="3.3" fill="#ffdcc7"/>
+  <ellipse cx="16" cy="23" rx="2.2" ry="1.4" fill="#311300"/>
+  <!-- A little recon drone hovering over the head: four rotors on two arms and a teal camera eye. -->
+  <path d="M10 4.5 L22 9.5 M22 4.5 L10 9.5" stroke="#2a3346" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="10" cy="4.5" rx="3.2" ry="1.1" fill="#9fb4d0" stroke="#2a3346" stroke-width="0.6"/>
+  <ellipse cx="22" cy="4.5" rx="3.2" ry="1.1" fill="#9fb4d0" stroke="#2a3346" stroke-width="0.6"/>
+  <ellipse cx="10" cy="9.5" rx="3.2" ry="1.1" fill="#9fb4d0" stroke="#2a3346" stroke-width="0.6"/>
+  <ellipse cx="22" cy="9.5" rx="3.2" ry="1.1" fill="#9fb4d0" stroke="#2a3346" stroke-width="0.6"/>
+  <rect x="12.5" y="5" width="7" height="4" rx="1.6" fill="#3b4760" stroke="#1a2030" stroke-width="0.6"/>
+  <circle cx="16" cy="7" r="1.2" fill="#3fe0c0"/>
+</svg>

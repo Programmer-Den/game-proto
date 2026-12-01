@@ -168,6 +168,12 @@
     "readme": "## Shardlight\n\nA block breaker in a chapel of stained glass. Bounce a lantern orb off your brass bar to break the dull panes out of old windows, until the light shines through the picture behind. Walk a map of five chapels and thirty windows, each chapel ending in a turning rose window, catch beads for a wide bar, three orbs or a fire orb, spend lead in the workshop, and try the daily window.\n\n- Play: [Shardlight](https://programmer-den.github.io/game-proto/games/shardlight/)\n- Code: [games/shardlight](https://github.com/Programmer-Den/game-proto/tree/main/games/shardlight)\n- All feedback for this project: [label `shardlight`](https://github.com/Programmer-Den/game-proto/issues?q=label%3Ashardlight)\n\n### How to report\n- **Something broken** (crash, error, controls, slow): [Bug report](https://github.com/Programmer-Den/game-proto/issues/new?template=bug.yml)\n- **Feels off** (too hard, too easy, unclear, not fun): [Gameplay feedback](https://github.com/Programmer-Den/game-proto/issues/new?template=gameplay.yml)\n- **An idea or wish**: [Feature wish](https://github.com/Programmer-Den/game-proto/issues/new?template=feature.yml)\n\nPick **Shardlight** in the form's Game dropdown and the issue lands here.\n\n### Status\n- **Todo**: new or agreed, not started\n- **In progress**: someone is on it\n- **Done**: fixed or shipped\n"
   },
   {
+    "title": "game-proto: Quiet Moth",
+    "label": "quiet-moth",
+    "shortDescription": "A block-coding stealth puzzle: program a recon drone through dark houses, block by block.",
+    "readme": "## Quiet Moth\n\nA block-coding puzzle about a quiet recon agency. Build a drone's program from blocks (fly, turn, repeat, wait until, if, while and more, one new command per contract), then launch it through a house at night to photograph its target and fly home unseen. Contracts bring cameras, lasers, fans and doors to time, darkness, low batteries with chargers to find, mazes to explore with markers, and teams of up to four drones that coordinate with signals. Pay rewards success, few blocks and a clean flight; credits buy intel for the next job.\n\n- Play: [Quiet Moth](https://programmer-den.github.io/game-proto/games/quiet-moth/)\n- Code: [games/quiet-moth](https://github.com/Programmer-Den/game-proto/tree/main/games/quiet-moth)\n\nThis board lists the open issues and pull requests labelled `quiet-moth`."
+  },
+  {
     "title": "game-proto: Hub",
     "label": "hub",
     "shortDescription": "The hub page that links every game, and its settings panel.",

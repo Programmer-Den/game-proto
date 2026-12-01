@@ -25,6 +25,7 @@ start page lists the games; each one lives in its own folder under `games/`.
 | [Space Wars](games/space-wars/README.md) | Command a fleet of 3D ships on a 70s paperback star map: build a base, raise units, work through a chain of contracts, hold the relay beacon and salvage wrecks while you fight rival factions, each with its own buildings and ships. |
 | [Lane Brawl](games/lane-brawl/README.md) | Lead a team of five low-poly 3D heroes down the lanes in a MOBA against NPC teams: chase objectives, chain last hits, pick an upgrade each level, build items from parts, fight over a guardian beast, ambush from tall grass, break an inhibitor and destroy the enemy base. |
 | [Colonizer](games/colonizer/README.md) | A base-building RTS embroidered like the Bayeux tapestry: gather wood, food and ore, build, research techs and raise armies of four factions, sail warships between islands, bargain with rivals, pick an Age II boon, earn Age III with three deeds, then destroy the enemy Town Center. |
+| [Quiet Moth](games/quiet-moth/README.md) | A block-coding stealth puzzle: program a recon drone, one new command per contract, to slip through houses at night, photograph its target and fly home unseen, with cameras, lasers, darkness, low batteries, mazes and teams of up to four drones. |
 | [Riftblade](games/riftblade/README.md) | Fight across four worlds as a blaster soldier or a blade knight: survive five minutes on each, beat its boss, and choose your way on the star map between them; every level-up offers a new skill. |
 | [Scrapyard Titans](games/scrapyard-titans/README.md) | Build a squad of junk-built robots on an 8x8 board, bolt on parts and watch them brawl it out against seven rival commanders. |
 | [Bramblecrest](games/bramblecrest/README.md) | A small knight explores an overgrown kingdom by lamplight, finding a new tool in every dungeon that opens more of the world. |
@@ -81,6 +82,7 @@ The hub's **Settings** button opens the settings every game shares. They are sav
   | Augury | 4 hearts in Endless, Solo Run and the drafts, 4 minutes of Blitz | 2 hearts in Endless, Solo Run and the drafts, 2½ minutes of Blitz |
   | Mazewright | 25 cabbages, and foes have 20% less health | 10 cabbages, and foes have 25% more health |
   | Stonemate | the Stone AI starts on Novice (level 2 of 7), which looks one move ahead and sometimes picks a weaker move | the Stone AI starts on Club player (level 4 of 7), which looks three moves ahead and always plays its best, once beating level 3 has unlocked it; the menu picks any open level, and each win opens the next |
+  | Quiet Moth | the alarm goes off at the third sighting | the alarm goes off at the first sighting |
   | Shardlight | the orb is slower and the bar 20% wider | the orb is faster and the bar about 15% narrower |
   | Burrow Brigade | the Burrow AI aims more than twice as loosely, and you see the whole flight path while aiming | the Burrow AI aims about three times as tightly, and you see none of the path (its Options can also set a difficulty for this game alone) |
 

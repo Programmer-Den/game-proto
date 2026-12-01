@@ -50,6 +50,7 @@ export default defineConfig({
     { name: 'stonemate', testDir: 'games/stonemate/e2e' },
     { name: 'burrow-brigade', testDir: 'games/burrow-brigade/e2e' },
     { name: 'shardlight', testDir: 'games/shardlight/e2e' },
+    { name: 'quiet-moth', testDir: 'games/quiet-moth/e2e' },
   ],
   webServer: {
     command: 'npm run dev -- --port 5173 --strictPort',

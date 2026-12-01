@@ -31,6 +31,7 @@ const GAMES = [
   { name: 'Stonemate', path: '/games/stonemate/' },
   { name: 'Burrow Brigade', path: '/games/burrow-brigade/' },
   { name: 'Shardlight', path: '/games/shardlight/' },
+  { name: 'Quiet Moth', path: '/games/quiet-moth/' },
 ];
 
 // The games with a Watch AI mode (`?watch`, see shared/watch.ts); there is no hub link to it.
@@ -211,8 +212,8 @@ test('hub game settings, continue playing and genre filter', async ({ page }, te
   await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Close' }).click();
   await genres.getByRole('button', { name: 'Puzzle' }).click();
   await expect(genres.getByRole('button', { name: 'Puzzle' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.game:visible h2')).toContainText(['Augury', 'Lanternkeep', 'Mapmaker', 'Ninefold', 'Shrine Stack', 'TinctureTinker', 'Tiny Kingdom', 'Wyrmrail']);
-  await expect(page.locator('.game:visible')).toHaveCount(8);
+  await expect(page.locator('.game:visible h2')).toContainText(['Augury', 'Lanternkeep', 'Mapmaker', 'Ninefold', 'Quiet Moth', 'Shrine Stack', 'TinctureTinker', 'Tiny Kingdom', 'Wyrmrail']);
+  await expect(page.locator('.game:visible')).toHaveCount(9);
   await testInfo.attach('genre filter', { body: await page.screenshot({ path: testInfo.outputPath('genre-filter.png') }), contentType: 'image/png' });
   await genres.getByRole('button', { name: 'All' }).click();
   await expect(page.locator('.game:visible')).toHaveCount(GAMES.length);
