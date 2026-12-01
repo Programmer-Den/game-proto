@@ -6,113 +6,27 @@ on:
     # "synchronize" when commits are pushed, so removing the link turns it green
     # again.
     types: [opened, edited, reopened, synchronize]
-  # Comments, reviews and review comments are checked too. Deleting or editing
-  # the comment with the link re-runs the check.
+  # A new or edited comment or review is checked at once. These runs do not
+  # show as a check on the pull request, so they cannot block its merge; the
+  # run of the pull request itself checks the comments too, at its next push
+  # or edit.
   issue_comment:
-    types: [created, edited, deleted]
+    types: [created, edited]
   pull_request_review:
-    types: [submitted, edited, dismissed]
+    types: [submitted, edited]
   pull_request_review_comment:
-    types: [created, edited, deleted]
+    types: [created, edited]
 
+# pull-requests: write lets the check remove the agent footer from the
+# description before it checks it.
 permissions:
   contents: read
-  pull-requests: read
-  # A comment on the PR runs this workflow on main, not on the PR, so every run
-  # also sets the "PR Links" commit status on the PR's head commit.
-  statuses: write
+  issues: read
+  pull-requests: write
 
 jobs:
-  github-links-only:
-    # issue_comment also fires for comments on issues; only PRs are checked.
-    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check PR title, description, commits, comments and reviews link only to GitHub
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            // The texts are read as data from the API; they never reach a shell. The
-            // PR is fetched fresh, as a re-run of an older run would otherwise
-            // check the title and description it started with.
-            const pull_number = (context.payload.pull_request || context.payload.issue).number;
-            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number });
-            // A pull_request or pull_request_review run from a fork gets a read-only
-            // token, so setting the status fails there; the job's own result then
-            // reports the check. The issue_comment run on main can always set it.
-            const fromFork = pr.head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`;
-            const setStatus = async (status) => {
-              try {
-                await github.rest.repos.createCommitStatus({ ...context.repo, sha: pr.head.sha, context: 'PR Links', ...status });
-              } catch (e) {
-                if (!fromFork) throw e;
-                console.log(`Fork PR, the "PR Links" status could not be set (${e.status}); the job's result reports the check.`);
-              }
-            };
-            // Dependabot's descriptions and commits quote release notes from other
-            // sites, so its PRs are not checked.
-            if (pr.user.login === 'dependabot[bot]') {
-              await setStatus({ state: 'success', description: 'Not checked on Dependabot PRs' });
-              console.log('Dependabot PR, links not checked.');
-              return;
-            }
-            const body = pr.body || '';
-            // What GitHub turns into a link: a URL with a scheme, or one starting with www.
-            const link = /\b(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>()[\]"'`]+/gi;
-            const host = (url) => {
-              try {
-                return new URL(/^www\./i.test(url) ? `https://${url}` : url).hostname.toLowerCase();
-              } catch {
-                return '';
-              }
-            };
-            // The owner's GitHub Pages site, where a deploy of the game would live.
-            const pages = `${context.repo.owner.toLowerCase()}.github.io`;
-            const onGitHub = (h) =>
-              h === 'github.com' || h.endsWith('.github.com') || h.endsWith('.githubusercontent.com') ||
-              h === pages;
-
-            const linksOutside = (text, where) =>
-              text.split(/\r?\n/).flatMap((line, i) =>
-                [...line.matchAll(link)]
-                  .map(m => m[0])
-                  .map(host)
-                  .filter(h => !onGitHub(h))
-                  // Only the host is reported, so the failure does not repeat
-                  // session ids or other paths from the link.
-                  .map(h => `${where}, line ${i + 1}: ${h || 'a link that is not a valid URL'}`));
-
-            const commits = await github.paginate(github.rest.pulls.listCommits, {
-              ...context.repo,
-              pull_number,
-              per_page: 100
-            });
-            const page = { ...context.repo, per_page: 100 };
-            const comments = await github.paginate(github.rest.issues.listComments, { ...page, issue_number: pull_number });
-            const reviews = await github.paginate(github.rest.pulls.listReviews, { ...page, pull_number });
-            const reviewComments = await github.paginate(github.rest.pulls.listReviewComments, { ...page, pull_number });
-            const hits = [
-              ...linksOutside(pr.title, 'title'),
-              ...linksOutside(body, 'description'),
-              ...commits.flatMap(c => linksOutside(c.commit.message, `commit ${c.sha.slice(0, 7)}`)),
-              ...comments.flatMap(c => linksOutside(c.body || '', `comment ${c.id} by ${c.user.login}`)),
-              ...reviews.flatMap(r => linksOutside(r.body || '', `review ${r.id} by ${r.user.login}`)),
-              ...reviewComments.flatMap(c => linksOutside(c.body || '', `review comment ${c.id} by ${c.user.login}`))
-            ];
-
-            // The status shows the result on the PR whichever event ran the check.
-            await setStatus({
-              state: hits.length > 0 ? 'failure' : 'success',
-              description: hits.length > 0 ? `${hits.length} link(s) outside GitHub` : 'Links only to GitHub',
-              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
-            });
-
-            const checked = `PR title, description, ${commits.length} commit message(s), ` +
-              `${comments.length} comment(s), ${reviews.length} review(s) and ${reviewComments.length} review comment(s)`;
-            if (hits.length > 0) {
-              // One error annotation per link, shown on the run's summary page.
-              for (const hit of hits) core.error(hit, { title: 'Link outside GitHub' });
-              core.setFailed(`PR links outside GitHub; edit the title, description or comment, or reword the commits and the check re-runs:\n${hits.join('\n')}`);
-            } else {
-              console.log(`${checked} link only to GitHub.`);
-            }
+  pr-links:
+    name: PR Links
+    uses: Programmer-Den/repo-base/.github/workflows/reusable-pr-links.yml@main
+    secrets:
+      FORBIDDEN_NAMES: ${{ secrets.FORBIDDEN_NAMES }}
