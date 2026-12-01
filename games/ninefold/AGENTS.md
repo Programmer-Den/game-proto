@@ -175,7 +175,7 @@ Implemented today:
   before Almanac: Stained Glass and the Full palette trophy wait only for those. Fonts are the
   device's own, so nothing is downloaded. Every style keeps its digits readable (see "Check a
   style's contrast" below); a style's optional `mark` replaces `accent` for lesson marks, the
-  lesson's target ring, the Diagonal lines and the calendar's stamps and today ring where `accent`
+  lesson's target ring, the Diagonal lines, the School's open tab and the calendar's stamps and today ring where `accent`
   is faint on the cells and keys (Garden Markers). Text drawn straight on the backdrop (the menu's title and tagline, screen titles, the
   school's line, the calendar's month and lines) goes through `onBackdrop`, which outlines it where it is faint there,
   and the Sandwich sums take `text` or `given`, whichever reads better on the backdrop (`onBg`).
