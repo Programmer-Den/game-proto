@@ -2,29 +2,44 @@
 
 A block-coding stealth puzzle. You run a quiet recon agency: for each contract you build a small
 drone's program from blocks, then launch it through a house at night to photograph its target and
-fly home unseen. Twenty-two contracts, each bringing at most one new command, teach the drone to
-time cameras and lasers, fly in the dark, find chargers on a low battery, explore mazes with
-markers and work in teams of up to four drones.
+fly home unseen. Thirty contracts across a city map teach the drone to time cameras and lasers, fly
+in the dark, find chargers on a low battery, explore mazes with markers and work in teams of up to
+four drones: twenty-two along the main road, each bringing at most one new command, and eight side
+contracts that bring none and practise what you know.
 
 ![A team of two drones at the harbour: one cuts the camera's power, the other waits for the signal](docs/screenshots/team.webp)
 
 ## How to play
 
-- **Contracts:** tap a contract to read its briefing: the story, the new command and what it does,
-  the goal, the pay and the intel. Each contract done opens the next.
-- **Plan the flight:** tap a block in the toolbox to put it in the program, under the highlighted
-  row. Tap a row to highlight it; a new block after a container's header goes inside it. Tap a value
-  on a block to change it: the tiles to fly, left or right, the sensor a condition asks, `not`, the
-  signal's colour. **Remove** takes out the highlighted block, **Clear** all of them.
+- **The city map:** the contracts lie along a road through seven districts, from the Suburbs to
+  Uptown. Drag or scroll the map to look round; the strip at the bottom left shows the whole city,
+  and ◀ ▶ jump along it. Each contract done on the road opens the next, and the diamonds that branch
+  off it are side contracts, opened by the contract they hang off. Tap a contract to read its
+  briefing: the story, the new command and what it does, the goal, the pay and the intel.
+- **Plan the flight:** drag a block from the toolbox into the program: a line shows where it will
+  land, inside a container too. Drag a block by its grip to move it (a container with all inside
+  it), or onto the toolbox to remove it. Tapping still works: a tapped block goes in under the
+  highlighted row, and a tapped row is highlighted. Tap a value on a block to change it: the tiles
+  to fly, left or right, the sensor a condition asks, `not`, the signal's colour. **Remove** takes
+  out the highlighted block, **Clear** all of them.
 - **Launch** flies the program; **Stop** ends the flight and **Speed** flies it at ×1, ×2 or ×4.
   The drone flies only what the program says: it bumps into walls, and cameras and lasers spot it
   when it enters their sight. Too many sightings set off the alarm (3 on Easy, 2 on Normal, 1 on
   Hard).
 - **Maps:** some contracts have several maps (houses built alike, or mazes): one program must fly
   all of them, so it has to look where it goes with `if`, `if / else` and `while`.
-- Escape goes back to the contracts.
+- **On a phone** the program screen has two tabs, Program and Map, with Launch in the top bar, and
+  bigger buttons and rows. Launching switches to the map, which shows the block running. Briefings
+  open over the whole screen.
+- Escape goes back to the city map.
 
-![The briefing of the Harbour Villa: four drones, pay and intel to buy](docs/screenshots/briefing.webp)
+![The city map: the main road through the Old Town, a side contract picked and its briefing beside the map](docs/screenshots/briefing.webp)
+
+![Dragging a block into a repeat: the teal line shows where it lands, and the toolbox becomes a bin](docs/screenshots/drag-drop.webp)
+
+![The city map on a phone, with the strip of districts and the arrows at the bottom](docs/screenshots/city-map.webp)
+
+![The program on a phone: Program and Map tabs, big blocks, and a block dragged above the finger](docs/screenshots/phone.webp)
 
 ## Pay and intel
 
@@ -41,7 +56,8 @@ are always free, and every tile a drone has flown past stays on the plan.
 One new command a contract, in this order: fly, turn, take photo, fly home, repeat, wait until, if,
 if / else, while, lamp on, hover, fly fast, fly to charger, charge up, signal, drop marker, back to
 marker, fly over, take lift and run routine. The Greenhouse and the Harbour Villa bring none and
-use what you know.
+use what you know, and so do the side contracts: the Hedge Maze, the Lighthouse, the Art Gallery,
+the Farmhouses, the Wine Cellar, the Laser Vault, the Print Shop and the Canal Ducts.
 
 - **Darkness:** the path sensors see nothing until the lamp is on, and the plan shows only what you
   bought or flew past.
@@ -61,8 +77,9 @@ use what you know.
   new block goes; `src/game/sim.ts` runs the drones' programs tick by tick on a map with its
   hazards; `src/game/missions.ts` holds the contracts, their pay and stars; `src/game/solutions.ts`
   a program that solves each one; `src/game/save.ts` keeps the progress.
-- `src/scenes/GameScene.ts` draws the contracts, the briefing, the program editor and the flight;
+- `src/scenes/GameScene.ts` draws the city map, the briefing, the program editor (with drag and
+  drop, and the phone layout) and the flight;
   `src/scenes/art.ts` paints the map, its hazards and the drones.
 - `src/audio.ts` has the music and sound effects, `src/i18n/` the texts, `src/trophies/` the trophies.
 - `e2e/playthrough.spec.ts` plays the first contract; `e2e/missions.spec.ts` flies every
-  contract's solution on every map without a browser.
+  contract's solution on every map without a browser; `e2e/editor.spec.ts` checks moving blocks.

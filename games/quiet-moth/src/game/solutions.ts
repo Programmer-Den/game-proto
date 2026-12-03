@@ -71,4 +71,18 @@ export const SOLUTIONS: Record<string, Program[]> = {
       routine: [R, fly(2), photo, R, R, fly(2), R],
     },
   ],
+  hedgeMaze: [main(fly(3), R, fly(3), L, fly(4), L, fly(2), R, fly(2))],
+  lighthouse: [main(repeat(6, fly(1), R, fly(1), L), photo, home)],
+  artGallery: [main(fly(3), wait('camAway'), fly(5), wait('camAway'), fly(4), R, fly(1), photo, home)],
+  farmhouses: [main(loop('pathAhead', [fly(1)]), either('pathLeft', [L], [R]), loop('pathAhead', [fly(1)]), photo, home)],
+  wineCellar: [main(lamp, loop('atTarget', [either('pathRight', [R, fly(1)], [either('pathAhead', [fly(1)], [L])])], true), photo, home)],
+  laserVault: [main(fly(3), wait('laserOff'), fly(3), wait('laserOff'), fly(3), wait('laserOff'), fly(4), photo, home)],
+  printShop: [main(fly(9), fly(1), charge, fly(7), R, fly(2), photo, home)],
+  canalDucts: [
+    main(
+      loop('atTarget', [marker, either('unmarkedRight', [R, fly(1)], [either('unmarkedAhead', [fly(1)], [either('unmarkedLeft', [L, fly(1)], [back])])])], true),
+      photo,
+      home,
+    ),
+  ],
 };

@@ -31,9 +31,44 @@ export function rows(list: Block[]): Row[] {
 
 /** Puts a new `op` block in after row `at` of `list`; returns the row index of the new block. */
 export function insert(list: Block[], at: number, op: Op, sensors: readonly Sensor[]): number {
+  return place(list, at, newBlock(op, sensors));
+}
+
+/** The indent of a block put in after row `at`, for drawing where a dragged block would land. */
+export function depthAfter(list: Block[], at: number): number {
   const all = rows(list);
   const row = all[Math.max(0, Math.min(at, all.length - 1))];
-  const b = newBlock(op, sensors);
+  if (row.kind === 'hat') return 1;
+  if (row.kind === 'else' || (row.kind === 'block' && CONTAINERS.includes(row.block.op))) return row.depth + 1;
+  return row.depth;
+}
+
+/** Whether `inner` is `outer` or anywhere inside it. */
+function within(outer: Block, inner: Block): boolean {
+  return outer === inner || [...(outer.body ?? []), ...(outer.alt ?? [])].some((b) => within(b, inner));
+}
+
+/**
+ * Moves the block of row `from` (with all inside it) to after row `to`, as dragging it there does.
+ * Returns the row index it ends on, or -1 when it can't go there (into or right after itself).
+ */
+export function move(list: Block[], from: number, to: number): number {
+  const all = rows(list);
+  const src = all[from];
+  const dst = all[Math.max(0, Math.min(to, all.length - 1))];
+  if (!src || src.kind !== 'block' || !dst) return -1;
+  const b = src.block;
+  if (dst.kind !== 'hat' && within(b, dst.block)) return -1;
+  src.list.splice(src.index, 1);
+  const again = rows(list);
+  const at = again.findIndex((r) => r.kind === dst.kind && (r.kind === 'hat' || (dst.kind !== 'hat' && 'block' in r && r.block === dst.block)));
+  return place(list, at, b);
+}
+
+/** Puts block `b` in after row `at` of `list`; returns its row index. */
+function place(list: Block[], at: number, b: Block): number {
+  const all = rows(list);
+  const row = all[Math.max(0, Math.min(at, all.length - 1))];
   if (row.kind === 'hat') list.unshift(b);
   else if (row.kind === 'block' && CONTAINERS.includes(row.block.op)) row.block.body!.unshift(b);
   else if (row.kind === 'else') row.block.alt!.unshift(b);

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Plays the first contract with real inputs: opens its briefing, plans the flight by tapping the fly
 // block into the program and its tile count up to 8, launches the drone and watches it fly to the
-// target. The payout comes up with all three stars, and back on the contracts the second one is open.
+// target. The payout comes up with all three stars, and back on the city map the second one is open.
 // Game state is only read, through the `game` object the dev build puts on window.
 
 interface Block {
@@ -126,7 +126,7 @@ test('plays the first round', async ({ page }, testInfo) => {
     await frame();
   }
 
-  // The contracts: only the first is open, nothing is done and there are no credits yet.
+  // The city map: only the first contract is open, nothing is done and there are no credits yet.
   let s = await game.state();
   expect(s.screen).toBe('contracts');
   expect(s.mission).toBe(0);
@@ -180,7 +180,7 @@ test('plays the first round', async ({ page }, testInfo) => {
   await frame();
   await snap('playthrough-3-paid');
 
-  // Back on the contracts the second one is open.
+  // Back on the city map the second contract is open.
   await press('result-contracts');
   await press('mission-1');
   s = await game.state();

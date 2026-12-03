@@ -7,13 +7,41 @@ date in the same PR as the change (see the root `AGENTS.md`).
 ## Current state
 
 - **Screens:** one scene, `GameScene`, with `screen` `contracts` or `program`. The contracts screen
-  lists the 22 contracts (`MISSIONS` in `game/missions.ts`) on the left with their stars, and the
-  picked one's **briefing** on the right: story, new command and its help, goal, drones and tags,
-  the plan (`drawMap` with hidden areas hatched), the pay table and the intel to buy. A contract
-  opens once the one before it is done (`isOpen`). **Plan the flight** opens the program screen:
-  toolbox (left, the commands open so far, `commandsFor`, the new one outlined gold), the program
-  (middle, with drone tabs and a Program / Routine switch once `call` is open) and the map (right)
-  with Launch / Stop, Speed (×1, ×2, ×4) and the map tabs of a contract with several maps.
+  is the **city map**: a world wider than the screen in a container (`world`), scrolled by dragging
+  it, the mouse wheel, ◀ ▶ (`map-left`, `map-right`) or the strip at the bottom left (`map-strip`,
+  every district in small with the part on screen framed). The 30 contracts (`MISSIONS` in
+  `game/missions.ts`) lie along it: the 22 main contracts (`MAIN`) as numbered circles on a winding
+  road through the seven `DISTRICTS` (tinted zones), each with a pill naming its new command, and the
+  8 side contracts as diamonds on dashed side roads, in a lane above or below the road
+  (`layoutNodes`). Locked contracts show a padlock. The map opens scrolled to the picked contract
+  (`mapScroll` -1, `centreOn`). The picked one's **briefing** sits in a panel on the right: story,
+  new command and its help (or the side contract note), goal, drones and tags, the plan (`drawMap`
+  with hidden areas hatched), the pay table and the intel to buy. **Plan the flight** opens the
+  program screen: toolbox (left, the commands open so far, `commandsFor`, the new one outlined
+  gold), the program (middle, with drone tabs and a Program / Routine switch once `call` is open)
+  and the map (right) with Launch / Stop, Speed (×1, ×2, ×4), the map tabs of a contract with
+  several maps and the status over the map. In flight the block the shown drone runs is outlined
+  gold (`Drone.current`, `drawRunning`).
+- **Main road and side contracts:** a main contract opens once the main contract before it is done;
+  a side contract (`Mission.after`, the id of the main contract it branches off) opens once that one
+  is done, offers the same commands (`commandsFor` follows `mainOf`) and never brings a new one. Side
+  contracts sit at the end of `MISSIONS` so old saves keep their indexes; a new one goes at the end
+  too. **Next contract** goes to the next main contract (`nextMain`).
+- **Drag and drop** (`startDrag`, `dragMove`, `dragEnd`, `drawDrag`): a press on a toolbox block, a
+  program row, a map node, the map or the strip starts a `Drag`; it turns into a drag after
+  `DRAG_START` pixels, otherwise the release is a tap as before (a tapped block goes in under the
+  highlighted row, a tapped row is highlighted). A block dragged over the program shows a teal line
+  where it would land (`dropTarget`: after the row above the line, `depthAfter` for its indent) and
+  goes in there (`insert`); a row dragged keeps its place faded, moves with all inside it (`move`,
+  refused into itself) or is removed when dropped on the toolbox, which shows **Drop here to remove**
+  meanwhile. Holding a block at the program's top or bottom edge scrolls it (`autoScroll`).
+- **Phone layout** (`compact`): when the canvas's short side is under `PHONE` (480) CSS pixels,
+  sizes grow by `u` (view pixels per CSS pixel, 1 to 1.7, through `s(n)`) so buttons and rows are
+  about 44 and 40 CSS pixels. The city map hides the briefing until a contract is tapped, then shows
+  it over the whole screen with a ✕ (`brief-close`). The program screen has Program and Map tabs
+  (`tab-program`, `tab-map`) and Launch / Stop in the top bar, a three-column toolbox and the
+  status (with the running block) along the map's controls; launching switches to the Map tab, Back
+  to the program to the Program tab. A dragged block is drawn above the finger.
 - **The rule of the game:** every contract brings **at most one new command** (`Mission.unlock`;
   the Greenhouse and the Harbour Villa bring none). Sensors are choices on the asking blocks, offered
   per contract (`Mission.sensors`), not commands. Keep it that way: `e2e/missions.spec.ts` checks it.
@@ -43,8 +71,9 @@ date in the same PR as the change (see the root `AGENTS.md`).
   out of program stays where it is (holding a switch); the flight ends `unfinished` when every drone
   is home or out of program and the goal isn't met, `stuck` when a program loops without spending a
   tick, `time` after `MAX_TICKS` (15 minutes).
-- **Missions** (`game/missions.ts`): `maps` holds one map or several (all must be flown by one
-  program); `maze(w, h, seed, loops, target)`, `ell`, `room` and `hotel` make some of them. Goals:
+- **Missions** (`game/missions.ts`): each has a `district` (a side contract its main contract's)
+  and `maps`, one map or several (all must be flown by one program); `maze(w, h, seed, loops,
+  target)`, `ell` (bending south, or north), `stairs`, `room` and `hotel` make some of them. Goals:
   `reach`, `photo`, `photoHome` (every target photographed and every drone home). `hidden` rects
   and the whole of a `dark` map are unknown until bought (`Intel` kind `area`) or flown past (one
   tile round a drone, two with the lamp or outside the dark). Intel kinds: `area`, `timing` (on/off
@@ -67,17 +96,21 @@ date in the same PR as the change (see the root `AGENTS.md`).
 
 ## Architecture
 
-- `GameScene.clear()` destroys every object and timer; every change of screen or program redraws
-  the screen (`showContracts`, `layout`). In flight, `update` gathers game time × speed into ticks,
+- `GameScene.clear()` destroys every object and timer and measures the screen again (`measure`);
+  every change of screen or program redraws the screen (`showContracts`, `layout`, which splits into
+  `layoutEditor` and `layoutMap` side by side, or one of them on a phone). Drags live on the scene
+  (`drag`, with scene-level `pointermove` and `pointerup`), so a redraw during a drag keeps it. In flight, `update` gathers game time × speed into ticks,
   calls `sim.step()`, plays the sim's `events` (`onEvent`) and redraws only the map graphics
   (`drawMapNow`) with the drones between tiles.
 - `endVariant` runs the next map after 700 ms, or pays out (`payOut`) once every map is flown;
   a failure shows the result box at once.
-- Buttons are `button(id, ...)`, recorded in `buttons[id]` (middle and size in view pixels).
+- Buttons are `button(id, ...)`, recorded in `buttons[id]` (middle and size in view pixels); a
+  button with `press` starts a drag instead of tapping on press. The city map's `mission-<i>`
+  entries move with its scroll (`scrollMap`).
 
 ## Save keys
 
-- `quiet-moth-progress`: `{ credits, earned, stars: number[22] (bits: 1 done, 2 within par, 4 quality), best: number[22], intel: { [missionId]: intelId[] }, programs: { [missionId]: Program[] }, flights }`.
+- `quiet-moth-progress`: `{ credits, earned, stars: number[30] (bits: 1 done, 2 within par, 4 quality), best: number[30], intel: { [missionId]: intelId[] }, programs: { [missionId]: Program[] }, flights }`, indexed like `MISSIONS` (an older, shorter save reads as not done for the new ones).
 - `quiet-moth-trophies`: kept by `shared/trophies.ts`.
 
 ## Test hooks
@@ -85,9 +118,11 @@ date in the same PR as the change (see the root `AGENTS.md`).
 The dev build puts `game` on `window`; the playthrough reads `game.scene.getScene('Game')`:
 
 - `state`: `screen`, `mission`, `credits`, `stars` (counts), `intel`, `drone`, `selected` (row),
+  `compact`, `tab`, `briefing` (open), `mapScroll`,
   `program` (every drone's `main` and `routine`), `flight` (`variant`, `tick`, `result`, `seen`,
   `drones` with `x`, `y`, `dir`, `home`, `battery`) and `result` (`won`, `why`, `paid`, `stars`).
-- `buttons`: `mission-<i>`, `buy-<intelId>`, `plan`, `back`, `tool-<op>`, `row-<i>`, `chip-<row>-<n|dir|not|sensor|colour>`,
+- `buttons`: `mission-<i>` (where it is on screen now), `map-left`, `map-right`, `map-strip`,
+  `brief-close`, `buy-<intelId>`, `plan`, `back`, `tab-program`, `tab-map`, `tool-<op>`, `row-<i>`, `chip-<row>-<n|dir|not|sensor|colour>`,
   `drone-<i>`, `tab-main`, `tab-routine`, `scroll-up`, `scroll-down`, `remove`, `clear`, `launch`,
   `stop`, `speed`, `map-<i>`, `result-retry`, `result-contracts`, `result-next`.
 
@@ -97,7 +132,9 @@ credits and the `firstFlight` trophy, and that `mission-1` then opens. `e2e/miss
 browser) flies every solution on every map and checks the stars, that each contract brings at most
 one new command, and that the obvious program without the new command falls short on Blackout,
 the Laser Library, the Toy Factory, the Server Cellar, the Air Ducts, the Clock Tower and the Deep
-Ducts.
+Ducts, and without waiting or charging on the Art Gallery, the Laser Vault and the Print Shop. It
+also checks that side contracts bring no new command and share their main contract's commands and
+district. `e2e/editor.spec.ts` (no browser) checks `move` and `depthAfter`.
 
 ## Sound
 
@@ -109,7 +146,10 @@ locked contract, an empty launch or a block refused `refuse`.
 
 ## Common changes
 
-- **A new contract:** add it to `MISSIONS` (at most one `unlock`, the sensors it needs), its
+- **A new side contract:** add it at the end of `MISSIONS` with `after` (a main contract's id), that
+  contract's `district`, no `unlock`, and its solution and texts as below; the city map places it.
+- **A new contract:** add it to `MISSIONS` (at most one `unlock`, the sensors it needs; a main
+  contract inserted mid-road shifts the save indexes, so add it at the end of `MAIN`), its
   solution to `SOLUTIONS`, and `m-<id>` and `s-<id>` texts. Run `npx playwright test missions.spec
   --project=quiet-moth` and set `par` and `qualityPar` from what it prints.
 - **A new command:** add it to `Op`, `GROUP` (and `NUMBERED`, `CONTAINERS` or `ASKING` if it

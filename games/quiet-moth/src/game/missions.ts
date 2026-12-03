@@ -10,6 +10,9 @@ import type { Goal, Hazards } from './sim';
 
 export type Tag = 'stealth' | 'timing' | 'dark' | 'energy' | 'maze' | 'team';
 export type Quality = 'unseen' | 'battery' | 'time';
+/** The parts of the city map, west to east, each with its own main contracts. */
+export const DISTRICTS = ['suburbs', 'oldTown', 'nightQuarter', 'business', 'harbour', 'underground', 'uptown'] as const;
+export type District = (typeof DISTRICTS)[number];
 export interface Rect {
   x: number;
   y: number;
@@ -22,6 +25,13 @@ export type Intel = { id: string; price: number } & ({ kind: 'area'; room: Room;
 
 export interface Mission {
   id: string;
+  /** Where on the city map it lies. */
+  district: District;
+  /**
+   * A side contract: the id of the main contract it branches off. It opens once that one is done,
+   * offers the same commands and never brings a new one. Main contracts leave it out.
+   */
+  after?: string;
   unlock?: Op;
   sensors: Sensor[];
   maps: string[][];
@@ -84,14 +94,29 @@ export function maze(w: number, h: number, seed: number, loops = 0, target: [num
   return g.map((row) => row.join(''));
 }
 
-/** An L of corridors: `a` tiles east from the window, then `b` south to the target. */
-function ell(a: number, b: number): string[] {
+/** An L of corridors: `a` tiles east from the window, then `b` south (or north) to the target. */
+function ell(a: number, b: number, north = false): string[] {
   const w = a + 3;
   const rows: string[][] = Array.from({ length: b + 3 }, () => Array<string>(w).fill('#'));
   rows[1][0] = 'W';
   for (let x = 1; x <= a; x++) rows[1][x] = '.';
   for (let y = 2; y <= b + 1; y++) rows[y][a] = '.';
   rows[b + 1][a] = 'T';
+  if (north) rows.reverse();
+  return rows.map((r) => r.join(''));
+}
+
+/** A staircase going down to the east: `n` steps of one tile east and one south from the window. */
+function stairs(n: number): string[] {
+  const rows = Array.from({ length: n + 3 }, () => Array<string>(n + 3).fill('#'));
+  rows[1][0] = 'W';
+  for (let i = 1; i <= n; i++) {
+    rows[i][i] = '.';
+    rows[i + 1][i] = '.';
+  }
+  rows[n + 1][n] = 'T';
+  // A few dead-end landings off the stairs.
+  rows[2][3] = rows[4][5] = '.';
   return rows.map((r) => r.join(''));
 }
 
@@ -127,6 +152,7 @@ const PATH: Sensor[] = ['pathAhead', 'pathLeft', 'pathRight', 'atTarget'];
 export const MISSIONS: readonly Mission[] = [
   {
     id: 'gardenShed',
+    district: 'suburbs',
     unlock: 'fly',
     sensors: [],
     goal: 'reach',
@@ -140,6 +166,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'pottingShed',
+    district: 'suburbs',
     unlock: 'turn',
     sensors: [],
     goal: 'reach',
@@ -153,6 +180,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'boathouse',
+    district: 'suburbs',
     unlock: 'photo',
     sensors: [],
     goal: 'photo',
@@ -166,6 +194,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'oldMill',
+    district: 'suburbs',
     unlock: 'home',
     sensors: [],
     goal: 'photoHome',
@@ -179,6 +208,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'stairHall',
+    district: 'suburbs',
     unlock: 'repeat',
     sensors: [],
     goal: 'photoHome',
@@ -192,6 +222,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'architect',
+    district: 'oldTown',
     unlock: 'wait',
     sensors: ['camAway'],
     goal: 'photoHome',
@@ -209,6 +240,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'twinCottages',
+    district: 'oldTown',
     unlock: 'if',
     sensors: PATH,
     goal: 'photoHome',
@@ -225,6 +257,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'rowHouses',
+    district: 'oldTown',
     unlock: 'ifElse',
     sensors: PATH,
     goal: 'photoHome',
@@ -242,6 +275,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'longBarn',
+    district: 'oldTown',
     unlock: 'while',
     sensors: PATH,
     goal: 'photoHome',
@@ -255,6 +289,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'blackout',
+    district: 'nightQuarter',
     unlock: 'lamp',
     sensors: PATH,
     goal: 'photoHome',
@@ -272,6 +307,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'laserLibrary',
+    district: 'nightQuarter',
     unlock: 'hover',
     sensors: ['laserOff', 'pathAhead'],
     goal: 'photoHome',
@@ -289,6 +325,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'toyFactory',
+    district: 'nightQuarter',
     unlock: 'fast',
     sensors: ['fanGap', 'doorOpen', 'pathAhead'],
     goal: 'photoHome',
@@ -307,6 +344,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'nightOffice',
+    district: 'business',
     unlock: 'charger',
     sensors: ['batteryLow', 'pathAhead'],
     goal: 'photoHome',
@@ -321,6 +359,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'serverCellar',
+    district: 'business',
     unlock: 'charge',
     sensors: ['batteryLow', 'pathAhead'],
     goal: 'photoHome',
@@ -339,6 +378,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'greenhouse',
+    district: 'business',
     sensors: ['gateOpen', 'pathAhead'],
     goal: 'photoHome',
     drones: 2,
@@ -353,6 +393,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'harbourWatch',
+    district: 'harbour',
     unlock: 'signal',
     sensors: ['signalGreen', 'signalBlue', 'camAway', 'pathAhead'],
     goal: 'photoHome',
@@ -371,6 +412,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'harbourVilla',
+    district: 'harbour',
     sensors: ['signalGreen', 'signalBlue', 'gateOpen', 'camAway', 'pathAhead'],
     goal: 'photoHome',
     drones: 4,
@@ -400,6 +442,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'airDucts',
+    district: 'underground',
     unlock: 'marker',
     sensors: ['unmarkedAhead', 'unmarkedLeft', 'unmarkedRight', 'pathAhead', 'pathLeft', 'pathRight', 'atTarget'],
     goal: 'photoHome',
@@ -414,6 +457,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'deepDucts',
+    district: 'underground',
     unlock: 'back',
     sensors: ['unmarkedAhead', 'unmarkedLeft', 'unmarkedRight', 'pathAhead', 'pathLeft', 'pathRight', 'atTarget'],
     goal: 'photoHome',
@@ -431,6 +475,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'furnitureStore',
+    district: 'uptown',
     unlock: 'over',
     sensors: ['pathAhead', 'batteryLow', 'atTarget'],
     goal: 'photoHome',
@@ -446,6 +491,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'clockTower',
+    district: 'uptown',
     unlock: 'lift',
     sensors: ['laserOff', 'pathAhead'],
     goal: 'photoHome',
@@ -463,6 +509,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'grandHotel',
+    district: 'uptown',
     unlock: 'call',
     sensors: ['pathAhead', 'atTarget'],
     goal: 'photoHome',
@@ -475,13 +522,167 @@ export const MISSIONS: readonly Mission[] = [
     intel: [{ id: 'floors', price: 120, kind: 'area', room: 'upper', rect: { x: 0, y: 4, w: 12, h: 9 } }],
     maps: [hotel()],
   },
+  // ---- side contracts: no new command, each after a main contract, kept at the end for old saves ----
+  {
+    id: 'hedgeMaze',
+    district: 'suburbs',
+    after: 'pottingShed',
+    sensors: [],
+    goal: 'reach',
+    difficulty: 1,
+    par: 9,
+    quality: 'time',
+    qualityPar: 10,
+    tags: [],
+    intel: [],
+    maps: [['###########', 'W...###ff##', '###.###..T#', '###.###.###', '###.....###', '###########']],
+  },
+  {
+    id: 'lighthouse',
+    district: 'suburbs',
+    after: 'stairHall',
+    sensors: [],
+    goal: 'photoHome',
+    difficulty: 2,
+    par: 7,
+    quality: 'time',
+    qualityPar: 20,
+    tags: [],
+    intel: [],
+    maps: [stairs(6)],
+  },
+  {
+    id: 'artGallery',
+    district: 'oldTown',
+    after: 'architect',
+    sensors: ['camAway'],
+    goal: 'photoHome',
+    difficulty: 2,
+    par: 9,
+    quality: 'unseen',
+    tags: ['stealth'],
+    hazards: {
+      cams: [
+        { dirs: [1, 3], hold: 8, range: 3 },
+        { dirs: [1, 3], hold: 6, range: 3, offset: 3 },
+      ],
+    },
+    hidden: [{ x: 1, y: 1, w: 12, h: 1 }],
+    intel: [
+      { id: 'halls', price: 40, kind: 'area', room: 'north', rect: { x: 1, y: 1, w: 12, h: 1 } },
+      { id: 'timing', price: 60, kind: 'timing' },
+    ],
+    maps: [['##############', '#ff..ff..ff..#', '####K####K####', 'W............#', '############T#', '############W#']],
+  },
+  {
+    id: 'farmhouses',
+    district: 'oldTown',
+    after: 'longBarn',
+    sensors: PATH,
+    goal: 'photoHome',
+    difficulty: 2,
+    par: 9,
+    quality: 'time',
+    qualityPar: 11,
+    tags: [],
+    intel: [],
+    maps: [ell(4, 3), ell(6, 2, true), ell(3, 4, true)],
+  },
+  {
+    id: 'wineCellar',
+    district: 'nightQuarter',
+    after: 'blackout',
+    sensors: PATH,
+    goal: 'photoHome',
+    dark: true,
+    difficulty: 3,
+    par: 10,
+    quality: 'time',
+    qualityPar: 45,
+    tags: ['dark', 'maze'],
+    intel: [
+      { id: 'west', price: 80, kind: 'area', room: 'west', rect: { x: 0, y: 0, w: 7, h: 11 } },
+      { id: 'east', price: 80, kind: 'area', room: 'east', rect: { x: 7, y: 0, w: 6, h: 11 } },
+    ],
+    maps: [maze(13, 9, 2024), maze(11, 11, 555)],
+  },
+  {
+    id: 'laserVault',
+    district: 'nightQuarter',
+    after: 'laserLibrary',
+    sensors: ['laserOff', 'pathAhead'],
+    goal: 'photoHome',
+    difficulty: 3,
+    par: 9,
+    quality: 'unseen',
+    tags: ['stealth', 'timing'],
+    hazards: {
+      lasers: [
+        { on: 6, off: 6, offset: 6 },
+        { on: 4, off: 6, offset: 3 },
+        { on: 5, off: 5, offset: 7 },
+      ],
+    },
+    hidden: [{ x: 11, y: 1, w: 4, h: 3 }],
+    intel: [
+      { id: 'timing', price: 80, kind: 'timing' },
+      { id: 'vault', price: 50, kind: 'area', room: 'back', rect: { x: 11, y: 1, w: 4, h: 3 } },
+    ],
+    maps: [['################', '#ff#ff#ff#ff...#', 'W...L..L..L..T.#', '#ff#ff#ff#ff...#', '#############W##']],
+  },
+  {
+    id: 'printShop',
+    district: 'business',
+    after: 'serverCellar',
+    sensors: ['batteryLow', 'pathAhead'],
+    goal: 'photoHome',
+    battery: 30,
+    difficulty: 3,
+    par: 8,
+    quality: 'battery',
+    qualityPar: 70,
+    tags: ['energy'],
+    intel: [{ id: 'chargers', price: 70, kind: 'chargers' }],
+    maps: [['###################', 'W.........O.......#', '#fff.fff.fff.fff..#', '#..........#.....T#', '#################W#']],
+  },
+  {
+    id: 'canalDucts',
+    district: 'underground',
+    after: 'deepDucts',
+    sensors: ['unmarkedAhead', 'unmarkedLeft', 'unmarkedRight', 'pathAhead', 'pathLeft', 'pathRight', 'atTarget'],
+    goal: 'photoHome',
+    difficulty: 4,
+    par: 13,
+    quality: 'time',
+    qualityPar: 105,
+    tags: ['maze'],
+    hidden: [{ x: 0, y: 0, w: 25, h: 15 }],
+    intel: [
+      { id: 'west', price: 120, kind: 'area', room: 'west', rect: { x: 0, y: 0, w: 13, h: 15 } },
+      { id: 'east', price: 120, kind: 'area', room: 'east', rect: { x: 13, y: 0, w: 12, h: 15 } },
+    ],
+    maps: [maze(25, 15, 4096, 12, [13, 7]), maze(25, 15, 777, 12, [15, 9])],
+  },
 ];
 
 export const MISSION_COUNT = MISSIONS.length;
 
-/** The commands open in a mission: every one unlocked up to and including it. */
+/** Whether a contract is a side contract, off the main road. */
+export const isSide = (m: Mission) => !!m.after;
+/** The main contracts' indexes in their order along the road. */
+export const MAIN = MISSIONS.flatMap((m, i) => (m.after ? [] : [i]));
+/** The side contracts branching off each main contract, by its index. */
+export const sidesOf = (main: number) => MISSIONS.flatMap((m, i) => (m.after === MISSIONS[main].id ? [i] : []));
+/** The main contract a contract hangs off: itself, or the one a side contract branches off. */
+export const mainOf = (index: number) => {
+  const after = MISSIONS[index].after;
+  return after ? MISSIONS.findIndex((m) => m.id === after) : index;
+};
+
+/** The commands open in a mission: every one unlocked along the main road up to and including it. */
 export function commandsFor(index: number): Op[] {
-  return MISSIONS.slice(0, index + 1).flatMap((m) => (m.unlock ? [m.unlock] : []));
+  const upTo = MAIN.indexOf(mainOf(index));
+  return MAIN.slice(0, upTo + 1).flatMap((i) => (MISSIONS[i].unlock ? [MISSIONS[i].unlock!] : []));
 }
 
 /** The base pay of a mission, for success at all. */
