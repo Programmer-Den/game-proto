@@ -1,4 +1,4 @@
-import { MISSIONS } from './missions';
+import { MAIN, MISSIONS } from './missions';
 import { type Program, emptyProgram, readBlocks } from './program';
 
 /**
@@ -69,5 +69,13 @@ export function saveProgress(p: Progress) {
   }
 }
 
-/** Whether a mission may be flown: the first, and each one after a mission done. */
-export const isOpen = (p: Progress, index: number) => index === 0 || (p.stars[index - 1] & STAR_DONE) !== 0;
+/**
+ * Whether a mission may be flown: the first on the main road, each main one after the main one before
+ * it is done, and a side contract once the main contract it branches off is done.
+ */
+export function isOpen(p: Progress, index: number) {
+  const after = MISSIONS[index].after;
+  if (after) return (p.stars[MISSIONS.findIndex((m) => m.id === after)] & STAR_DONE) !== 0;
+  const k = MAIN.indexOf(index);
+  return k === 0 || (p.stars[MAIN[k - 1]] & STAR_DONE) !== 0;
+}

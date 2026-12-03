@@ -105,6 +105,8 @@ export interface Drone {
   inSight: boolean;
   inRing: boolean;
   routine: Block[];
+  /** The block running now, for the editor to show; null before the first and after the last. */
+  current: Block | null;
 }
 
 const key = (x: number, y: number) => `${x},${y}`;
@@ -182,6 +184,7 @@ export class Sim {
         inSight: false,
         inRing: false,
         routine: p.routine,
+        current: null,
       });
     });
   }
@@ -340,7 +343,10 @@ export class Sim {
   private nextAction(d: Drone): Action | null {
     for (let budget = 0; budget < BUDGET; budget++) {
       const f = d.stack[d.stack.length - 1];
-      if (!f) return null;
+      if (!f) {
+        d.current = null;
+        return null;
+      }
       if (f.i >= f.list.length) {
         if (f.kind === 'repeat' && --f.left! > 0) f.i = 0;
         else if (f.kind === 'while' && this.cond(d, f.block!)) f.i = 0;
@@ -348,6 +354,7 @@ export class Sim {
         continue;
       }
       const b = f.list[f.i++];
+      d.current = b;
       switch (b.op) {
         case 'repeat':
           if ((b.n ?? 0) > 0) d.stack.push({ list: b.body ?? [], i: 0, kind: 'repeat', left: b.n });

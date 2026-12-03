@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { MISSIONS, commandsFor, starsFor } from '../src/game/missions';
+import { MAIN, MISSIONS, commandsFor, starsFor } from '../src/game/missions';
 import { type Block, type Program, programSize } from '../src/game/program';
 import { MAX_TICKS, Sim, TICKS_PER_SECOND } from '../src/game/sim';
 import { SOLUTIONS } from '../src/game/solutions';
@@ -55,6 +55,17 @@ for (const [index, m] of MISSIONS.entries()) {
   });
 }
 
+test('side contracts bring no new command and branch off a main contract', () => {
+  for (const [i, m] of MISSIONS.entries()) {
+    if (!m.after) continue;
+    expect(m.unlock, m.id).toBeUndefined();
+    const main = MISSIONS.findIndex((o) => o.id === m.after);
+    expect(MAIN, `${m.id} hangs off a main contract`).toContain(main);
+    expect(commandsFor(i)).toEqual(commandsFor(main));
+    expect(m.district).toBe(MISSIONS[main].district);
+  }
+});
+
 test('every mission brings at most one new command', () => {
   const seen = new Set<string>();
   for (const m of MISSIONS) {
@@ -84,10 +95,13 @@ const shortcuts: [string, Block[], (r: ReturnType<typeof fly>) => boolean][] = [
   ['toyFactory', [{ op: 'fly', n: 9 }, { op: 'fly', n: 2 }, { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
   ['serverCellar', [{ op: 'fly', n: 9 }, { op: 'fly', n: 5 }, { op: 'turn', dir: 'right' }, { op: 'fly', n: 4 }], (r) => r.result !== 'won'],
   ['airDucts', [follow, { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
+  ['artGallery', [{ op: 'fly', n: 9 }, { op: 'fly', n: 3 }, { op: 'turn', dir: 'right' }, { op: 'fly', n: 1 }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
+  ['laserVault', [{ op: 'fly', n: 9 }, { op: 'fly', n: 4 }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
+  ['printShop', [{ op: 'fly', n: 9 }, { op: 'fly', n: 8 }, { op: 'turn', dir: 'right' }, { op: 'fly', n: 2 }, { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
   ['clockTower', [{ op: 'fly', n: 7 }, { op: 'lift' }, { op: 'fly', n: 5 }, { op: 'turn', dir: 'right' }, { op: 'fly', n: 2 }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
 ];
 for (const [id, list, fails] of shortcuts)
-  test(`${id} needs its new command`, () => {
+  test(`${id} needs its command`, () => {
     const index = MISSIONS.findIndex((m) => m.id === id);
     expect(MISSIONS[index].maps.some((map) => fails(fly(index, [{ main: list, routine: [] }], map)))).toBe(true);
   });
