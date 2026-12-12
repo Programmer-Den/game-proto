@@ -56,8 +56,6 @@ const DISTRICT_COLOURS: Record<District, number> = {
 type Spot = { x: number; y: number; w: number; h: number };
 type Rect = { x: number; y: number; w: number; h: number };
 type Screen = 'contracts' | 'program';
-/** On a phone the program screen shows one tab at a time. */
-type Tab = 'program' | 'map';
 
 interface Flight {
   variant: number;
@@ -114,7 +112,8 @@ export class GameScene extends Phaser.Scene {
   compact = false;
   /** How much bigger than on a desktop buttons, rows and text are drawn (1 on a desktop). */
   private u = 1;
-  tab: Tab = 'program';
+  /** On a phone or an upright screen the toolbox is a drawer over the map; whether it is open. */
+  drawer = false;
   /** How far the city map is scrolled, in world pixels; -1 to scroll to the picked contract. */
   mapScroll = -1;
   /** Whether the briefing shows (always on a desktop; on a phone once a contract is tapped). */
@@ -140,7 +139,9 @@ export class GameScene extends Phaser.Scene {
   private strip?: { rect: Rect; view: Phaser.GameObjects.Rectangle };
   // The program editor.
   private listBox: Rect & { rowH: number; indent: number; rows: number } = { x: 0, y: 0, w: 0, h: 0, rowH: 24, indent: 14, rows: 0 };
-  private toolBox: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  /** Where a program block dropped is removed: the toolbox, or the map while the drawer is shut. */
+  private binRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private mapPanel: Rect = { x: 0, y: 0, w: 0, h: 0 };
   private rowSpots: { index: number; rect: Rect }[] = [];
   private dragGfx?: Phaser.GameObjects.Graphics;
   private dragLabel?: Phaser.GameObjects.Text;
@@ -157,18 +158,28 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (this.screen === 'program') this.toMap();
-      else if (this.compact && this.briefingOpen) this.closeBriefing();
+      else if (this.narrow && this.briefingOpen) this.closeBriefing();
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.dragMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.dragEnd(p));
     this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.dragEnd(p));
     this.input.on('wheel', (_p: unknown, _o: unknown, dx: number, dy: number) => {
-      if (this.screen === 'contracts' && !(this.compact && this.briefingOpen)) this.scrollMap(this.mapScroll + dx + dy);
+      if (this.screen === 'contracts' && !(this.narrow && this.briefingOpen)) this.scrollMap(this.mapScroll + dx + dy);
+    });
+    // Turned upright or sideways while it runs: lay the screen out again for the new shape.
+    this.scale.on(Phaser.Scale.Events.RESIZE, () => {
+      ({ width: this.W, height: this.H } = viewSize(this));
+      this.drag = null;
+      this.pick = null;
+      if (this.screen === 'contracts') {
+        this.mapScroll = -1;
+        this.showContracts();
+      } else this.layout();
     });
     const next = MAIN.find((i) => isOpen(this.progress, i) && !(this.progress.stars[i] & STAR_DONE));
     this.mission = next ?? 0;
     this.measure();
-    this.briefingOpen = !this.compact;
+    this.briefingOpen = !this.narrow;
     this.showContracts();
   }
 
@@ -185,7 +196,8 @@ export class GameScene extends Phaser.Scene {
       drone: this.drone,
       selected: this.selected,
       compact: this.compact,
-      tab: this.tab,
+      drawer: this.drawer,
+      upright: this.upright,
       briefing: this.briefingOpen,
       mapScroll: this.mapScroll,
       peeked: this.progress.peeked.includes(this.m.id),
@@ -216,6 +228,16 @@ export class GameScene extends Phaser.Scene {
     const short = Math.min(r.width, r.height);
     this.compact = short > 0 && short < PHONE;
     this.u = this.compact ? Phaser.Math.Clamp(this.H / short, 1, 1.7) : 1;
+  }
+
+  /** An upright screen: the map over the program, and the city map scrolling down. */
+  get upright() {
+    return this.H > this.W;
+  }
+
+  /** A phone or an upright screen: the toolbox is a drawer and briefings cover the screen. */
+  private get narrow() {
+    return this.compact || this.upright;
   }
 
   /** A size scaled up for the phone layout. */
@@ -285,7 +307,15 @@ export class GameScene extends Phaser.Scene {
     // The corner buttons sit top right, so the credits stay left of them.
     const right = this.W - this.s(130);
     const credits = this.text(right, top / 2, t('credits', { n: formatNumber(this.progress.credits) }), this.s(16), C.gold, { fontStyle: 'bold' }).setOrigin(1, 0.5).setDepth(21);
-    return { title: tt, titleEnd: x + tt.width, creditsStart: right - credits.width };
+    // A long title on a narrow screen shrinks to stay clear of the credits.
+    let room = right - credits.width - 12 - x;
+    if (tt.width * 0.7 > room) {
+      // Too tight even shrunk: the title wins over the credits.
+      credits.setVisible(false);
+      room = right - x;
+    }
+    if (tt.width > room) tt.setScale(Math.max(0.4, room / tt.width));
+    return { title: tt, titleEnd: x + tt.displayWidth, creditsStart: right - credits.width };
   }
 
   private save() {
@@ -348,51 +378,66 @@ export class GameScene extends Phaser.Scene {
     this.flight = null;
     this.result = null;
     this.drag = null;
-    if (!this.compact) this.briefingOpen = true;
+    if (!this.narrow) this.briefingOpen = true;
     playMusic(SONG, 'calm');
     this.add.rectangle(0, 0, this.W, this.H, C.bg).setOrigin(0);
-    const bar = this.topBar(`${t('cityMap')} · ${t('contracts')}`);
+    const bar = this.topBar(this.upright ? t('contracts') : `${t('cityMap')} · ${t('contracts')}`);
     const top = this.top;
-    if (!this.compact) {
+    if (!this.narrow) {
       const hint = this.text(bar.titleEnd + 20, top / 2, t('mapHint'), 12, C.dim).setOrigin(0, 0.5).setDepth(21);
       if (hint.x + hint.width > bar.creditsStart - 12) hint.destroy();
     }
-    const briefW = this.compact ? 0 : Math.min(460, Math.round(this.W * 0.46));
+    const briefW = this.narrow ? 0 : Math.min(460, Math.round(this.W * 0.46));
     this.mapArea = { x: 0, y: top, w: this.W - briefW, h: this.H - top };
     this.drawCity();
     if (this.mapScroll < 0) this.centreOn(this.mission);
     else this.scrollMap(this.mapScroll);
     if (this.briefingOpen) {
-      if (this.compact) this.briefing(0, top, this.W, this.H - top, true);
+      if (this.narrow) this.briefing(0, top, this.W, this.H - top, true);
       else this.briefing(this.W - briefW, top, briefW, this.H - top, false);
     }
   }
 
-  /** Lays the nodes out along a winding road, district by district, west to east. */
+  /**
+   * Lays the nodes out along a winding road, district by district: west to east, or top to bottom
+   * on an upright screen. `along` runs down the road and `across` over it; a node's x and y are in
+   * the world (the container that scrolls) along the road and on the screen across it.
+   */
   private layoutNodes() {
-    const gap = this.s(124);
-    const zoneGap = this.s(26);
+    const up = this.upright;
+    const gap = this.s(up ? 118 : 124);
+    const zoneGap = this.s(up ? 84 : 26);
     const a = this.mapArea;
-    const bandTop = a.y + this.s(56);
-    const bandH = a.h - this.s(150);
+    const bandTop = up ? a.x + this.s(70) : a.y + this.s(56);
+    const bandH = up ? a.w - this.s(140) : a.h - this.s(150);
     const mid = bandTop + bandH / 2;
+    const at = (along: number, across: number) => (up ? { x: across, y: along } : { x: along, y: across });
     this.nodes = [];
-    let x = this.s(80);
+    let along = this.s(up ? 70 : 80);
     let last: District | null = null;
     MAIN.forEach((i, k) => {
       const d = MISSIONS[i].district;
-      if (last && d !== last) x += zoneGap;
+      if (last && d !== last) along += zoneGap;
       last = d;
-      const y = mid + Math.sin(k * 1.15) * bandH * 0.26;
-      this.nodes.push({ index: i, x, y, side: false });
-      // Side contracts sit in a lane above or below the road, on the side away from their main node.
+      const across = mid + Math.sin(k * 1.15) * bandH * 0.26;
+      this.nodes.push({ index: i, ...at(along, across), side: false });
+      // Side contracts sit in a lane beside the road, on the side away from their main node.
       sidesOf(i).forEach((si, n) => {
-        const up = y > mid;
-        this.nodes.push({ index: si, x: x + gap * (0.5 + n * 0.4), y: mid + (up ? -1 : 1) * bandH * 0.5, side: true });
+        const away = across > mid ? -1 : 1;
+        this.nodes.push({ index: si, ...at(along + gap * ((up ? 0.4 : 0.5) + n * 0.4), mid + away * bandH * 0.5), side: true });
       });
-      x += gap;
+      along += gap;
     });
-    this.worldW = x - gap + this.s(120);
+    this.worldW = along - gap + this.s(up ? 150 : 120);
+  }
+
+  /** How far along the road a node is, and how much of the road the map shows at once. */
+  private along(n: { x: number; y: number }) {
+    return this.upright ? n.y : n.x;
+  }
+
+  private get roadShown() {
+    return this.upright ? this.mapArea.h : this.mapArea.w;
   }
 
   private node(i: number) {
@@ -402,7 +447,8 @@ export class GameScene extends Phaser.Scene {
   private districtSpan(d: District) {
     const ns = this.nodes.filter((n) => MISSIONS[n.index].district === d);
     if (!ns.length) return null;
-    return { x0: Math.min(...ns.map((n) => n.x)) - this.s(58), x1: Math.max(...ns.map((n) => n.x)) + this.s(58) };
+    // Upright, the district's name sits above its first node, so the zone starts further up.
+    return { x0: Math.min(...ns.map((n) => this.along(n))) - this.s(this.upright ? 88 : 58), x1: Math.max(...ns.map((n) => this.along(n))) + this.s(58) };
   }
 
   private drawCity() {
@@ -412,21 +458,25 @@ export class GameScene extends Phaser.Scene {
     this.world = world;
     const g = this.add.graphics();
     // The background takes drags, which scroll the map.
-    const drag = this.add.rectangle(0, a.y, this.worldW, a.h, 0x000000, 0.001).setOrigin(0).setInteractive();
+    const up = this.upright;
+    const drag = (up ? this.add.rectangle(a.x, 0, a.w, this.worldW, 0x000000, 0.001) : this.add.rectangle(0, a.y, this.worldW, a.h, 0x000000, 0.001)).setOrigin(0).setInteractive();
     drag.on('pointerdown', (p: Phaser.Input.Pointer) => this.startDrag(p, { kind: 'map', scroll0: this.mapScroll, node: -1 }));
     world.add([drag, g]);
     // A night city: faint blocks of houses under everything, then the districts.
     const block = this.s(40);
-    for (let bx = 0; bx < this.worldW; bx += block)
-      for (let by = a.y; by < a.y + a.h; by += block) g.fillStyle(0x131b2a, 0.9).fillRoundedRect(bx + 3, by + 3, block - 6, block - 6, 4);
+    const [endX, endY] = up ? [a.x + a.w, this.worldW] : [this.worldW, a.y + a.h];
+    for (let bx = up ? a.x : 0; bx < endX; bx += block)
+      for (let by = up ? 0 : a.y; by < endY; by += block) g.fillStyle(0x131b2a, 0.9).fillRoundedRect(bx + 3, by + 3, block - 6, block - 6, 4);
     for (const d of DISTRICTS) {
       const span = this.districtSpan(d);
       if (!span) continue;
-      const zy = a.y + this.s(12);
-      const zh = a.h - this.s(60);
-      g.fillStyle(DISTRICT_COLOURS[d], 0.75).fillRoundedRect(span.x0, zy, span.x1 - span.x0, zh, 14);
-      g.lineStyle(1, 0xffffff, 0.08).strokeRoundedRect(span.x0, zy, span.x1 - span.x0, zh, 14);
-      world.add(this.text(span.x0 + 12, zy + 8, t(`d-${d}` as TextKey), this.s(15), C.dim, { fontStyle: 'bold' }));
+      // A zone across the whole map, along the road from the district's first node to its last.
+      const z0 = up ? a.x + this.s(8) : a.y + this.s(12);
+      const zl = up ? a.w - this.s(16) : a.h - this.s(60);
+      const r = up ? { x: z0, y: span.x0, w: zl, h: span.x1 - span.x0 } : { x: span.x0, y: z0, w: span.x1 - span.x0, h: zl };
+      g.fillStyle(DISTRICT_COLOURS[d], 0.75).fillRoundedRect(r.x, r.y, r.w, r.h, 14);
+      g.lineStyle(1, 0xffffff, 0.08).strokeRoundedRect(r.x, r.y, r.w, r.h, 14);
+      world.add(this.text(r.x + 12, r.y + 8, t(`d-${d}` as TextKey), this.s(15), C.dim, { fontStyle: 'bold' }));
     }
     // The road, then the side roads.
     const mains = this.nodes.filter((n) => !n.side);
@@ -458,9 +508,9 @@ export class GameScene extends Phaser.Scene {
     const bh = this.s(30);
     const bw = this.s(44);
     const by = a.y + a.h - bh / 2 - this.s(8);
-    const step = () => a.w * 0.6;
-    this.button('map-left', a.x + a.w - bw * 1.5 - 14, by, bw, bh, '◀', () => this.scrollMap(this.mapScroll - step()), { depth: 12, size: this.s(14) });
-    this.button('map-right', a.x + a.w - bw / 2 - 8, by, bw, bh, '▶', () => this.scrollMap(this.mapScroll + step()), { depth: 12, size: this.s(14) });
+    const step = () => this.roadShown * 0.6;
+    this.button('map-left', a.x + a.w - bw * 1.5 - 14, by, bw, bh, up ? '▲' : '◀', () => this.scrollMap(this.mapScroll - step()), { depth: 12, size: this.s(14) });
+    this.button('map-right', a.x + a.w - bw / 2 - 8, by, bw, bh, up ? '▼' : '▶', () => this.scrollMap(this.mapScroll + step()), { depth: 12, size: this.s(14) });
   }
 
   private drawNode(world: Phaser.GameObjects.Container, g: Phaser.GameObjects.Graphics, n: Node) {
@@ -528,10 +578,10 @@ export class GameScene extends Phaser.Scene {
       if (span) g.fillStyle(DISTRICT_COLOURS[d], 1).fillRect(rect.x + span.x0 * k, rect.y, (span.x1 - span.x0) * k, h);
     }
     for (const n of this.nodes)
-      if (!n.side && isOpen(this.progress, n.index)) g.fillStyle(this.progress.stars[n.index] & STAR_DONE ? C.gold : C.accent, 0.8).fillRect(rect.x + n.x * k - 1, rect.y + h * 0.4, 2, h * 0.2);
+      if (!n.side && isOpen(this.progress, n.index)) g.fillStyle(this.progress.stars[n.index] & STAR_DONE ? C.gold : C.accent, 0.8).fillRect(rect.x + this.along(n) * k - 1, rect.y + h * 0.4, 2, h * 0.2);
     const cur = this.node(this.mission);
-    g.fillStyle(C.accent).fillCircle(rect.x + cur.x * k, rect.y + h / 2, Math.max(2.5, h * 0.22));
-    const view = this.add.rectangle(rect.x, rect.y - 1, a.w * k, h + 2, 0, 0).setOrigin(0).setStrokeStyle(2, 0xffffff).setDepth(13);
+    g.fillStyle(C.accent).fillCircle(rect.x + this.along(cur) * k, rect.y + h / 2, Math.max(2.5, h * 0.22));
+    const view = this.add.rectangle(rect.x, rect.y - 1, this.roadShown * k, h + 2, 0, 0).setOrigin(0).setStrokeStyle(2, 0xffffff).setDepth(13);
     const hit = this.add.rectangle(rect.x, rect.y - 6, w, h + 12, 0x000000, 0.001).setOrigin(0).setDepth(14).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.startDrag(p, { kind: 'strip' });
@@ -544,22 +594,24 @@ export class GameScene extends Phaser.Scene {
   private stripTo(x: number) {
     if (!this.strip) return;
     const r = this.strip.rect;
-    this.scrollMap(((x - r.x) / r.w) * this.worldW - this.mapArea.w / 2);
+    this.scrollMap(((x - r.x) / r.w) * this.worldW - this.roadShown / 2);
   }
 
   private centreOn(i: number) {
-    this.scrollMap(this.node(i).x - this.mapArea.w * 0.4);
+    this.scrollMap(this.along(this.node(i)) - this.roadShown * 0.4);
   }
 
   /** Scrolls the city map, and moves the contract buttons the playthrough reads with it. */
   private scrollMap(to: number) {
     if (!this.world) return;
-    this.mapScroll = Math.round(Phaser.Math.Clamp(to, 0, Math.max(0, this.worldW - this.mapArea.w)));
-    this.world.x = this.mapArea.x - this.mapScroll;
+    const up = this.upright;
+    this.mapScroll = Math.round(Phaser.Math.Clamp(to, 0, Math.max(0, this.worldW - this.roadShown)));
+    if (up) this.world.y = this.mapArea.y - this.mapScroll;
+    else this.world.x = this.mapArea.x - this.mapScroll;
     if (this.strip) this.strip.view.x = this.strip.rect.x + (this.mapScroll / this.worldW) * this.strip.rect.w;
     for (const n of this.nodes) {
       const r = this.s(n.side ? 17 : 23) + this.s(4);
-      this.buttons[`mission-${n.index}`] = { x: this.world.x + n.x, y: n.y, w: r * 2, h: r * 2 };
+      this.buttons[`mission-${n.index}`] = { x: this.world.x + n.x, y: this.world.y + n.y, w: r * 2, h: r * 2 };
     }
   }
 
@@ -595,7 +647,9 @@ export class GameScene extends Phaser.Scene {
     if (closable) this.button('brief-close', x0 + w - s(30), y0 + s(26), s(44), s(40), '✕', () => this.closeBriefing(), { depth: 18, size: s(18) });
     y += s(32);
     // On a wide phone screen the story sits on the left and the plan, pay and intel on the right.
-    const wide = closable;
+    const wide = closable && !this.upright;
+    // Upright, the plan sits over the pay and the intel instead of beside them.
+    const stack = this.upright;
     const textW = wide ? Math.floor(w * 0.36) : w - pad * 2;
     const story = text(x, y, t(`s-${m.id}` as TextKey), s(14), C.ink, { wordWrap: { width: textW } });
     y += story.height + s(10);
@@ -623,7 +677,8 @@ export class GameScene extends Phaser.Scene {
       py = y0 + s(14);
       colW = Math.floor((x0 + w - pad - px - s(14) - s(40)) / 2);
     }
-    const previewH = y0 + h - py - planBtnH - s(24);
+    if (stack) colW = w - pad * 2;
+    const previewH = stack ? Math.min(s(300), Math.floor((y0 + h - py) * 0.38)) : y0 + h - py - planBtnH - s(24);
     this.previewSim = this.newSim(m.maps[0]);
     const sim = this.previewSim;
     const size = Math.max(4, Math.min(s(28), Math.floor(colW / sim.w), Math.floor(previewH / sim.h)));
@@ -641,8 +696,8 @@ export class GameScene extends Phaser.Scene {
     });
     if (this.bought(m, 'timing')) this.timingLabels(sim, px, py, size, D + 1);
 
-    const rx = px + colW + s(14);
-    let ry = py;
+    const rx = stack ? px : px + colW + s(14);
+    let ry = stack ? py + size * sim.h + s(14) : py;
     const base = basePay(m);
     text(rx, ry, t('pay'), s(15), C.gold, { fontStyle: 'bold' });
     ry += s(22);
@@ -719,7 +774,7 @@ export class GameScene extends Phaser.Scene {
     d.y = p.worldY;
     if (!d.moved && Math.hypot(d.x - d.x0, d.y - d.y0) > DRAG_START) d.moved = true;
     if (!d.moved) return;
-    if (d.kind === 'map') this.scrollMap(d.scroll0 - (d.x - d.x0));
+    if (d.kind === 'map') this.scrollMap(d.scroll0 - (this.upright ? d.y - d.y0 : d.x - d.x0));
     else if (d.kind === 'strip') this.stripTo(d.x);
     else this.drawDrag();
   }
@@ -747,7 +802,7 @@ export class GameScene extends Phaser.Scene {
       this.addBlock(d.op);
       return;
     }
-    if (this.inside(this.toolBox, d.x, d.y)) {
+    if (this.inside(this.binRect, d.x, d.y)) {
       this.selected = d.from;
       this.removeBlock();
       return;
@@ -787,8 +842,8 @@ export class GameScene extends Phaser.Scene {
       const spot = this.rowSpots.find((r) => r.index === d.from);
       if (spot) g.fillStyle(C.bg, 0.6).fillRect(spot.rect.x, spot.rect.y, spot.rect.w, spot.rect.h);
       // The toolbox turns into a bin while a program block is dragged.
-      const over = this.inside(this.toolBox, d.x, d.y);
-      const tb = this.toolBox;
+      const over = this.inside(this.binRect, d.x, d.y);
+      const tb = this.binRect;
       g.fillStyle(over ? 0x6b2b22 : 0x2a1a1f, 0.92).fillRoundedRect(tb.x + 4, tb.y + 4, tb.w - 8, tb.h - 8, 8);
       g.lineStyle(2, C.bad, over ? 1 : 0.6).strokeRoundedRect(tb.x + 4, tb.y + 4, tb.w - 8, tb.h - 8, 8);
       if (!this.binLabel)
@@ -830,7 +885,7 @@ export class GameScene extends Phaser.Scene {
     this.selected = rows(this.list()).length - 1;
     this.scroll = 0;
     this.variant = 0;
-    this.tab = 'program';
+    this.drawer = false;
     this.explored = m.maps.map(() => new Set<string>());
     this.helpOp = m.unlock ?? null;
     this.flight = null;
@@ -861,28 +916,26 @@ export class GameScene extends Phaser.Scene {
     const top = this.top;
     this.add.rectangle(0, 0, this.W, this.H, C.bg).setOrigin(0);
     const flying = !!this.flight;
-    const bar = this.topBar(this.shortTitle(this.mission), true);
-    if (this.compact) {
-      // Program and Map tabs, and Launch, along the top bar; the title gives way to them.
-      const tw = this.s(92);
-      const th = top - this.s(12);
-      const x = Math.max(bar.title.x + this.s(60), bar.creditsStart - 18 - tw * 3.2 - 12);
-      if (bar.titleEnd > x - 8) bar.title.setCrop(0, 0, Math.max(0, x - 8 - bar.title.x), bar.title.height);
-      this.button('tab-program', x + tw / 2, top / 2, tw, th, t('program'), () => this.pickTab('program'), { primary: this.tab === 'program', depth: 22, size: this.s(13) });
-      this.button('tab-map', x + tw * 1.5 + 6, top / 2, tw, th, t('mapTab'), () => this.pickTab('map'), { primary: this.tab === 'map', depth: 22, size: this.s(13) });
-      this.button(flying ? 'stop' : 'launch', x + tw * 2.6 + 12, top / 2, tw * 1.2, th, flying ? t('stop') : t('launch'), () => (flying ? this.stopFlight() : this.launch()), {
-        primary: !flying,
-        depth: 22,
-        size: this.s(13),
-      });
-      if (this.tab === 'program') this.layoutEditor(8, top + 6, this.W - 16, this.H - top - 12, flying);
-      else this.layoutMap(8, top + 6, this.W - 16, this.H - top - 12, flying);
+    this.topBar(this.shortTitle(this.mission), true);
+    const h = this.H - top - 12;
+    if (this.upright) {
+      // Upright: the map on top, the program under it, the toolbox a drawer over the map.
+      const mapH = Math.round((this.H - top) * 0.42);
+      this.layoutMap(8, top + 4, this.W - 16, mapH, flying);
+      this.layoutEditor(8, top + 4 + mapH + 6, this.W - 16, this.H - top - mapH - 18, flying);
+    } else if (this.compact) {
+      // A phone held sideways: the program on the left and the map beside it; the toolbox is a drawer over the map.
+      const ew = Math.min(this.s(330), Math.round(this.W * 0.45));
+      this.layoutEditor(8, top + 4, ew, h, flying);
+      this.layoutMap(8 + ew + 8, top + 4, this.W - ew - 24, h, flying);
     } else {
       const ew = 204 + 8 + 288;
-      this.layoutEditor(8, top + 4, ew, this.H - top - 12, flying);
-      this.layoutMap(8 + ew + 8, top + 4, this.W - ew - 24, this.H - top - 12, flying);
+      this.layoutEditor(8, top + 4, ew, h, flying);
+      this.layoutMap(8 + ew + 8, top + 4, this.W - ew - 24, h, flying);
     }
-    if (flying || this.result || (this.compact && this.tab !== 'program')) this.pick = null;
+    if (flying || !this.narrow) this.drawer = false;
+    if (this.drawer) this.drawDrawer();
+    if (flying || this.result) this.pick = null;
     if (this.pick) this.drawSensorPick();
     if (this.result) this.showResult();
     if (this.asking) this.drawSolutionAsk();
@@ -893,44 +946,22 @@ export class GameScene extends Phaser.Scene {
   private layoutEditor(x0: number, y0: number, w: number, h: number, flying: boolean) {
     const m = this.m;
     const s = (n: number) => this.s(n);
-    const ops = commandsFor(this.mission);
-    // The toolbox: two columns on a desktop, three bigger ones on a phone.
-    const cols = this.compact ? 3 : 2;
-    const bw = this.compact ? s(100) : 96;
-    const tw = cols * (bw + 4) + 12;
-    this.panel(x0, y0, tw, h);
-    this.toolBox = { x: x0, y: y0, w: tw, h };
-    let ty = y0 + 6;
-    if (!this.compact) {
-      this.text(x0 + 10, ty, t('toolbox'), 14, C.dim, { fontStyle: 'bold' });
-      ty += 24;
-    }
-    const lines = Math.ceil(Math.max(ops.length, 1) / cols);
-    const room = this.compact ? h - 12 : h - 150;
-    const bh = Math.max(this.compact ? s(28) : 20, Math.min(this.compact ? s(44) : 28, Math.floor(room / lines) - 3));
-    ops.forEach((op, i) => {
-      const bx = x0 + 8 + (i % cols) * (bw + 4) + bw / 2;
-      const by = ty + Math.floor(i / cols) * (bh + 3) + bh / 2;
-      const [box] = this.button(`tool-${op}`, bx, by, bw, bh, t(`op-${op}` as TextKey), () => this.addBlock(op), {
-        fill: GROUP_COLOURS[GROUP[op]],
-        size: s(12),
-        press: (p) => {
-          if (this.flight) return ui('refuse');
-          this.startDrag(p, { kind: 'tool', op });
-        },
-      });
-      if (op === m.unlock) box.setStrokeStyle(2, C.gold);
-    });
-    if (!this.compact) {
-      const helpY = ty + lines * (bh + 3) + 8;
+    let tw = 0;
+    if (!this.narrow) {
+      tw = 204 + 8;
+      this.panel(x0, y0, tw - 8, h);
+      this.binRect = { x: x0, y: y0, w: tw - 8, h };
+      const ty = y0 + 30;
+      this.text(x0 + 10, y0 + 6, t('toolbox'), 14, C.dim, { fontStyle: 'bold' });
+      const bottom = this.toolButtons(x0, ty, tw - 8, h - 150, 2);
       const help = this.helpOp ? `${t(`op-${this.helpOp}` as TextKey)}: ${t(`help-${this.helpOp}` as TextKey)}` : '';
-      const ht = this.text(x0 + 10, helpY, help, 12, C.dim, { wordWrap: { width: tw - 20 } });
+      const ht = this.text(x0 + 10, bottom + 8, help, 12, C.dim, { wordWrap: { width: tw - 28 } });
       const hint = this.list().length ? t('hintSelected') : t('hintEmpty');
-      this.text(x0 + 10, helpY + ht.height + (help ? 10 : 0), hint, 12, 0x6b7a93, { wordWrap: { width: tw - 20 }, fontStyle: 'italic' });
+      this.text(x0 + 10, bottom + 8 + ht.height + (help ? 10 : 0), hint, 12, 0x6b7a93, { wordWrap: { width: tw - 28 }, fontStyle: 'italic' });
     }
 
     // The program.
-    const px = x0 + tw + 8;
+    const px = x0 + tw;
     const pw = x0 + w - px;
     this.panel(px, y0, pw, h);
     let headY = y0 + 6;
@@ -947,12 +978,28 @@ export class GameScene extends Phaser.Scene {
       }
       headY += tabH + 6;
     }
+    if (this.narrow) {
+      // The toolbox opens as a drawer over the map.
+      const bw = Math.min(s(150), pw - 16);
+      const [box] = this.button(this.drawer ? 'blocks-close' : 'blocks', px + 8 + bw / 2, headY + tabH / 2, bw, tabH, this.drawer ? t('blocksClose') : t('blocksOpen'), () => this.openDrawer(!this.drawer), {
+        primary: this.drawer,
+        size: s(12),
+        enabled: !flying,
+      });
+      if (m.unlock && !this.drawer) box.setStrokeStyle(2, C.gold);
+      // The expected solution sits beside it, once the contract has been done.
+      if (this.progress.stars[this.mission] & STAR_DONE) {
+        const sw = Math.min(s(120), pw - bw - 28);
+        this.button('solution', px + pw - 8 - sw / 2, headY + tabH / 2, sw, tabH, t('solution'), () => this.askSolution(), { size: s(12), enabled: !flying });
+      }
+      headY += tabH + 6;
+    }
     if (commandsFor(this.mission).includes('call')) {
       const rw = Math.min(s(132), (pw - 24) / 2);
       this.button('tab-main', px + 8 + rw / 2, headY + tabH / 2, rw, tabH, t('program'), () => this.pickRoutine(false), { primary: !this.editRoutine, size: s(12) });
       this.button('tab-routine', px + 16 + rw * 1.5, headY + tabH / 2, rw, tabH, t('routine'), () => this.pickRoutine(true), { primary: this.editRoutine, size: s(12) });
       headY += tabH + 6;
-    } else if (!this.compact) {
+    } else if (!this.narrow) {
       this.text(px + 10, headY, t('program'), 14, C.dim, { fontStyle: 'bold' });
       headY += 24;
     }
@@ -1004,19 +1051,21 @@ export class GameScene extends Phaser.Scene {
     this.previewSim = sim;
     const tile = Math.max(4, Math.min(s(40), Math.floor((w - 12) / sim.w), Math.floor((mh - 12) / sim.h)));
     this.mapRect = { x: Math.round(x0 + (w - tile * sim.w) / 2), y: Math.round(y0 + (mh - tile * sim.h) / 2), size: tile };
+    this.mapPanel = { x: x0, y: y0, w, h: mh };
+    // With the toolbox in a drawer, a program block dropped on the map is removed.
+    if (this.narrow) this.binRect = this.mapPanel;
     this.mapGfx = this.add.graphics();
     if (this.bought(m, 'timing')) this.timingLabels(sim, this.mapRect.x, this.mapRect.y, tile);
     this.drawMapNow(0);
 
-    // The flight controls; on a phone Launch and Stop sit in the top bar.
+    // The flight controls.
     const by = y0 + h - ctrlH / 2 + 2;
     const bh = this.compact ? ctrlH - 6 : 32;
     let sx = x0;
-    if (!this.compact) {
-      this.button(flying ? 'stop' : 'launch', sx + 60, by, 120, 32, flying ? t('stop') : t('launch'), () => (flying ? this.stopFlight() : this.launch()), { primary: !flying });
-      sx += 128;
-    }
-    const spw = this.compact ? s(64) : 110;
+    const lw = this.compact ? s(100) : 120;
+    this.button(flying ? 'stop' : 'launch', sx + lw / 2, by, lw, bh, flying ? t('stop') : t('launch'), () => (flying ? this.stopFlight() : this.launch()), { primary: !flying, size: s(14) });
+    sx += lw + 8;
+    const spw = this.compact ? s(64) : 96;
     this.button('speed', sx + spw / 2, by, spw, bh, this.compact ? `×${this.speed}` : t('speed', { n: this.speed }), () => this.nextSpeed(), { size: s(13) });
     sx += spw + 8;
     if (m.maps.length > 1)
@@ -1025,15 +1074,54 @@ export class GameScene extends Phaser.Scene {
         sx += bh + 4;
       });
     // The expected solution, once the contract has been done.
-    if (this.progress.stars[this.mission] & STAR_DONE) {
-      const sw = this.compact ? s(92) : 110;
+    if (!this.narrow && this.progress.stars[this.mission] & STAR_DONE) {
+      const sw = Math.min(110, x0 + w - sx - 4);
       this.button('solution', sx + sw / 2, by, sw, bh, t('solution'), () => this.askSolution(), { size: s(13), enabled: !flying });
       sx += sw + 8;
     }
-    // On a phone the status runs along the controls; on a desktop it sits over the top of the map.
-    if (this.compact) this.statusText = this.text(sx + 8, by, '', s(12), C.dim, { wordWrap: { width: Math.max(80, x0 + w - sx - 16) } }).setOrigin(0, 0.5);
-    else this.statusText = this.text(x0 + 8, y0 + 6, '', 12, C.ink, { backgroundColor: '#0e1420cc', padding: { x: 6, y: 3 }, wordWrap: { width: w - 16 } }).setDepth(6);
+    // On a phone held sideways the status runs along the controls; otherwise it sits over the top of the map.
+    if (this.compact && !this.upright) this.statusText = this.text(sx + 8, by, '', s(12), C.dim, { wordWrap: { width: Math.max(80, x0 + w - sx - 16) } }).setOrigin(0, 0.5);
+    else this.statusText = this.text(x0 + 8, y0 + 6, '', s(12), C.ink, { backgroundColor: '#0e1420cc', padding: { x: 6, y: 3 }, wordWrap: { width: w - 16 } }).setDepth(6);
     this.updateStatus();
+  }
+
+  /** The toolbox's blocks in `cols` columns from (x0, y0), sized to fit `room` tall; returns where they end. */
+  private toolButtons(x0: number, y0: number, w: number, room: number, cols: number, depth = 10) {
+    const s = (n: number) => this.s(n);
+    const ops = commandsFor(this.mission);
+    const bw = Math.floor((w - 12) / cols) - 4;
+    const lines = Math.ceil(Math.max(ops.length, 1) / cols);
+    const bh = Math.max(this.compact ? s(28) : 20, Math.min(this.compact ? s(44) : 28, Math.floor(room / lines) - 3));
+    ops.forEach((op, i) => {
+      const bx = x0 + 8 + (i % cols) * (bw + 4) + bw / 2;
+      const by = y0 + Math.floor(i / cols) * (bh + 3) + bh / 2;
+      const [box] = this.button(`tool-${op}`, bx, by, bw, bh, t(`op-${op}` as TextKey), () => this.addBlock(op), {
+        fill: GROUP_COLOURS[GROUP[op]],
+        size: s(12),
+        depth,
+        press: (p) => {
+          if (this.flight) return ui('refuse');
+          this.startDrag(p, { kind: 'tool', op });
+        },
+      });
+      if (op === this.m.unlock) box.setStrokeStyle(2, C.gold);
+    });
+    return y0 + lines * (bh + 3);
+  }
+
+  /** The toolbox as a drawer over the map, on a phone or an upright screen. */
+  private drawDrawer() {
+    const r = this.mapPanel;
+    const s = (n: number) => this.s(n);
+    this.add.rectangle(r.x, r.y, r.w, r.h, C.panel, 0.97).setOrigin(0).setStrokeStyle(2, C.accent).setDepth(30).setInteractive();
+    this.binRect = r;
+    this.text(r.x + 10, r.y + s(8), t('toolbox'), s(14), C.dim, { fontStyle: 'bold' }).setDepth(31);
+    this.button('drawer-close', r.x + r.w - s(26), r.y + s(20), s(40), s(32), '✕', () => this.openDrawer(false), { depth: 32, size: s(16) });
+    const cols = Math.max(2, Math.min(4, Math.floor((r.w - 12) / s(104))));
+    const top = r.y + s(42);
+    const bottom = this.toolButtons(r.x, top, r.w, r.h - s(42) - s(48), cols, 31);
+    const help = this.helpOp ? `${t(`op-${this.helpOp}` as TextKey)}: ${t(`help-${this.helpOp}` as TextKey)}` : t('hintDrawer');
+    this.text(r.x + 10, bottom + s(6), help, s(12), C.dim, { wordWrap: { width: r.w - 20 } }).setDepth(31);
   }
 
   private drawRow(row: Row, index: number, x: number, y: number, w: number, rowH: number, flying: boolean, grips: Phaser.GameObjects.Graphics) {
@@ -1200,8 +1288,8 @@ export class GameScene extends Phaser.Scene {
     this.layout();
   }
 
-  private pickTab(tab: Tab) {
-    this.tab = tab;
+  private openDrawer(open: boolean) {
+    this.drawer = open;
     ui('click');
     this.layout();
   }
@@ -1278,8 +1366,7 @@ export class GameScene extends Phaser.Scene {
     playMusic(SONG, 'battle');
     this.progress.flights++;
     this.save();
-    // On a phone the flight is watched on the map.
-    this.tab = 'map';
+    this.drawer = false;
     this.startVariant(0, []);
   }
 
@@ -1555,19 +1642,17 @@ export class GameScene extends Phaser.Scene {
     this.editRoutine = false;
     this.selected = 0;
     this.scroll = 0;
-    this.tab = 'program';
     ui('click');
     this.changed();
   }
 
   private retry() {
-    this.tab = 'program';
     this.stopFlight();
   }
 
   /** Back to the city map, scrolled to the picked contract; `brief` opens its briefing on a phone too. */
   private toMap(brief = false) {
-    this.briefingOpen = !this.compact || brief;
+    this.briefingOpen = !this.narrow || brief;
     this.mapScroll = -1;
     this.showContracts();
   }

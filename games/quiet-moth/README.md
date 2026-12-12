@@ -30,18 +30,23 @@ contracts that bring none and practise what you know.
   Hard).
 - **Maps:** some contracts have several maps (houses built alike, or mazes): one program must fly
   all of them, so it has to look where it goes with `if`, `if / else` and `while`.
-- **On a phone** the program screen has two tabs, Program and Map, with Launch in the top bar, and
-  bigger buttons and rows. Launching switches to the map, which shows the block running. Briefings
+- **On a phone** the program and the map stay on screen together, side by side when it's held
+  sideways and the map over the program when it's upright, with bigger buttons and rows. **+ Blocks**
+  opens the toolbox as a drawer over the map; tap or drag blocks from it into the program. Briefings
   open over the whole screen.
+- **Upright** (a phone or a tall window) the city map runs top to bottom, and the game lays itself
+  out again when the screen turns.
 - Escape goes back to the city map.
 
 ![The city map: the main road through the Old Town, a side contract picked and its briefing beside the map](docs/screenshots/briefing.webp)
 
 ![Dragging a block into a repeat: the teal line shows where it lands, and the toolbox becomes a bin](docs/screenshots/drag-drop.webp)
 
-![The city map on a phone, with the strip of districts and the arrows at the bottom](docs/screenshots/city-map.webp)
+![The city map on an upright phone, running top to bottom](docs/screenshots/city-map.webp)
 
-![The program on a phone: Program and Map tabs, big blocks, and a block dragged above the finger](docs/screenshots/phone.webp)
+![The program on an upright phone: the map on top and the program under it](docs/screenshots/phone.webp)
+
+![A phone held sideways: the program beside the map, with the toolbox drawer open over the map](docs/screenshots/phone-drawer.webp)
 
 ## Pay and intel
 

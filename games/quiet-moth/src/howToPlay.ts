@@ -13,7 +13,7 @@ const en: HowToPlay = {
     { input: 'Tap a sensor ▾', action: 'Pick what the block asks from the list' },
     { input: 'Remove, Clear', action: 'Take out the highlighted block, or all of them' },
     { input: 'Launch, Stop, Speed', action: 'Fly the program, stop it, or fly it faster' },
-    { input: 'Program, Map', action: 'On a phone: switch between the program and the map' },
+    { input: '+ Blocks', action: 'On a phone or upright: open the toolbox over the map' },
     { input: 'Escape', action: 'Back to the city map' },
   ],
   loop: [
@@ -49,7 +49,7 @@ const de: HowToPlay = {
     { input: 'Einen Sensor ▾ antippen', action: 'Aus der Liste wählen, was der Block abfragt' },
     { input: 'Entfernen, Leeren', action: 'Den markierten Block entfernen, oder alle' },
     { input: 'Starten, Stopp, Tempo', action: 'Das Programm fliegen, anhalten oder schneller fliegen' },
-    { input: 'Programm, Karte', action: 'Auf dem Handy: zwischen Programm und Karte wechseln' },
+    { input: '+ Blöcke', action: 'Auf dem Handy oder hochkant: den Werkzeugkasten über der Karte öffnen' },
     { input: 'Escape', action: 'Zurück zur Stadtkarte' },
   ],
   loop: [

@@ -20,7 +20,7 @@ date in the same PR as the change (see the root `AGENTS.md`).
   program screen: toolbox (left, the commands open so far, `commandsFor`, the new one outlined
   gold), the program (middle, with drone tabs and a Program / Routine switch once `call` is open)
   and the map (right) with Launch / Stop, Speed (×1, ×2, ×4), the map tabs of a contract with
-  several maps and the status over the map. In flight the block the shown drone runs is outlined
+  several maps, Solution and the status over the map. In flight the block the shown drone runs is outlined
   gold (`Drone.current`, `drawRunning`).
 - **Main road and side contracts:** a main contract opens once the main contract before it is done;
   a side contract (`Mission.after`, the id of the main contract it branches off) opens once that one
@@ -37,11 +37,21 @@ date in the same PR as the change (see the root `AGENTS.md`).
   meanwhile. Holding a block at the program's top or bottom edge scrolls it (`autoScroll`).
 - **Phone layout** (`compact`): when the canvas's short side is under `PHONE` (480) CSS pixels,
   sizes grow by `u` (view pixels per CSS pixel, 1 to 1.7, through `s(n)`) so buttons and rows are
-  about 44 and 40 CSS pixels. The city map hides the briefing until a contract is tapped, then shows
-  it over the whole screen with a ✕ (`brief-close`). The program screen has Program and Map tabs
-  (`tab-program`, `tab-map`) and Launch / Stop in the top bar, a three-column toolbox and the
-  status (with the running block) along the map's controls; launching switches to the Map tab, Back
-  to the program to the Program tab. A dragged block is drawn above the finger.
+  about 44 and 40 CSS pixels. A dragged block is drawn above the finger.
+- **Upright** (`upright`, the view taller than wide): the game plays both ways round
+  (`setupScaling(game, { fill: true, bothWays: true })`) and lays the screen out again on the scale
+  manager's `resize` (turning the phone mid-flight keeps the flight). The city map runs top to
+  bottom: `layoutNodes` places nodes by `along` the road and `across` it, a node's along being its y
+  (`along(n)`, `roadShown`), the world scrolls in y, and ◀ ▶ turn into ▲ ▼. The program screen puts
+  the map on top and the program under it, with the status over the map.
+- **Narrow** (`narrow`: a phone or upright): the city map hides the briefing until a contract is
+  tapped, then shows it over the whole screen with a ✕ (`brief-close`; upright, its plan sits over
+  the pay and intel). The program screen always shows the program and the map at once (side by side
+  on a sideways phone). The toolbox is a **drawer** over the map (`drawer`, `drawDrawer`), opened
+  and shut by **+ Blocks** / **Hide blocks** in the program's header (`blocks`, `blocks-close`,
+  `drawer-close`), with Solution beside it; tap or drag blocks from it into the program. While
+  it is shut a program block dropped on the map is removed (`binRect`). Launch / Stop always sit on
+  the map's controls.
 - **The rule of the game:** every contract brings **at most one new command** (`Mission.unlock`;
   the Greenhouse and the Harbour Villa bring none). Sensors are choices on the asking blocks, offered
   per contract (`Mission.sensors`), not commands. Keep it that way: `e2e/missions.spec.ts` checks it.
@@ -99,7 +109,7 @@ date in the same PR as the change (see the root `AGENTS.md`).
   contract unseen), `tidy` (10 contracts within par), `thrifty` (a battery contract with half left),
   `team` (a four-drone contract), `mazeRunner` (the Deep Ducts), `rich` (5,000 credits earned),
   `allContracts` and the hidden `allStars`.
-- **Layout:** fills the screen (`setupScaling(game, { fill: true })`): the toolbox and program keep
+- **Layout:** fills the screen either way round: on a wide screen the toolbox and program keep
   their widths and the map panel takes the rest; the map's tiles grow to fit (4 to 40 pixels). The
   corner buttons sit top right, so the credits sit left of them.
 - **Reduce motion:** no flash when a drone is spotted, and rotors and fans hold still.
@@ -108,7 +118,8 @@ date in the same PR as the change (see the root `AGENTS.md`).
 
 - `GameScene.clear()` destroys every object and timer and measures the screen again (`measure`);
   every change of screen or program redraws the screen (`showContracts`, `layout`, which splits into
-  `layoutEditor` and `layoutMap` side by side, or one of them on a phone). Drags live on the scene
+  `layoutEditor` and `layoutMap`, side by side or the map over the program, and the toolbox
+  drawer); so does a turn of the screen. Drags live on the scene
   (`drag`, with scene-level `pointermove` and `pointerup`), so a redraw during a drag keeps it. In flight, `update` gathers game time × speed into ticks,
   calls `sim.step()`, plays the sim's `events` (`onEvent`) and redraws only the map graphics
   (`drawMapNow`) with the drones between tiles.
@@ -128,12 +139,12 @@ date in the same PR as the change (see the root `AGENTS.md`).
 The dev build puts `game` on `window`; the playthrough reads `game.scene.getScene('Game')`:
 
 - `state`: `screen`, `mission`, `credits`, `stars` (counts), `intel`, `drone`, `selected` (row),
-  `compact`, `tab`, `briefing` (open), `mapScroll`, `peeked` (this contract's solution was shown),
+  `compact`, `upright`, `drawer` (open), `briefing` (open), `mapScroll`, `peeked` (this contract's solution was shown),
   `asking` (the solution warning is up),
   `program` (every drone's `main` and `routine`), `flight` (`variant`, `tick`, `result`, `seen`,
   `drones` with `x`, `y`, `dir`, `home`, `battery`) and `result` (`won`, `why`, `paid`, `stars`).
 - `buttons`: `mission-<i>` (where it is on screen now), `map-left`, `map-right`, `map-strip`,
-  `brief-close`, `buy-<intelId>`, `plan`, `back`, `tab-program`, `tab-map`, `tool-<op>`, `row-<i>`, `chip-<row>-<n|dir|not|sensor|unmarked|colour>`, `sensor-<sensor>` (in the open sensor list),
+  `brief-close`, `buy-<intelId>`, `plan`, `back`, `blocks`, `blocks-close`, `drawer-close`, `tool-<op>`, `row-<i>`, `chip-<row>-<n|dir|not|sensor|unmarked|colour>`, `sensor-<sensor>` (in the open sensor list),
   `drone-<i>`, `tab-main`, `tab-routine`, `scroll-up`, `scroll-down`, `remove`, `clear`, `launch`,
   `stop`, `speed`, `map-<i>`, `solution`, `solution-yes`, `solution-no`, `result-retry`, `result-contracts`, `result-next`.
 
