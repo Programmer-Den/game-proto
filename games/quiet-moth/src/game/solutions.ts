@@ -26,6 +26,8 @@ const repeat = (n: number, ...body: Block[]): Block => ({ op: 'repeat', n, body 
 const wait = (sensor: Sensor, not = false): Block => ({ op: 'wait', sensor, not });
 const when = (sensor: Sensor, body: Block[], not = false): Block => ({ op: 'if', sensor, not, body });
 const either = (sensor: Sensor, body: Block[], alt: Block[], not = false): Block => ({ op: 'ifElse', sensor, not, body, alt });
+/** An `if / else` on a path sensor that only counts unmarked tiles. */
+const eitherUnmarked = (sensor: Sensor, body: Block[], alt: Block[]): Block => ({ op: 'ifElse', sensor, not: false, unmarked: true, body, alt });
 const loop = (sensor: Sensor, body: Block[], not = false): Block => ({ op: 'while', sensor, not, body });
 const main = (...list: Block[]): Program => ({ main: list, routine: [] });
 
@@ -55,10 +57,10 @@ export const SOLUTIONS: Record<string, Program[]> = {
     main(fly(1), L, fly(2), R, wait('gateOpen'), fly(9), fly(6), R, fly(4), photo, signal('blue'), home),
     main(fly(3), wait('signalGreen'), wait('signalBlue'), home),
   ],
-  airDucts: [main(loop('atTarget', [marker, either('unmarkedAhead', [fly(1)], [R])], true), photo, home)],
+  airDucts: [main(loop('atTarget', [marker, eitherUnmarked('pathAhead', [fly(1)], [R])], true), photo, home)],
   deepDucts: [
     main(
-      loop('atTarget', [marker, either('unmarkedRight', [R, fly(1)], [either('unmarkedAhead', [fly(1)], [either('unmarkedLeft', [L, fly(1)], [back])])])], true),
+      loop('atTarget', [marker, eitherUnmarked('pathRight', [R, fly(1)], [eitherUnmarked('pathAhead', [fly(1)], [eitherUnmarked('pathLeft', [L, fly(1)], [back])])])], true),
       photo,
       home,
     ),
@@ -80,7 +82,7 @@ export const SOLUTIONS: Record<string, Program[]> = {
   printShop: [main(fly(9), fly(1), charge, fly(7), R, fly(2), photo, home)],
   canalDucts: [
     main(
-      loop('atTarget', [marker, either('unmarkedRight', [R, fly(1)], [either('unmarkedAhead', [fly(1)], [either('unmarkedLeft', [L, fly(1)], [back])])])], true),
+      loop('atTarget', [marker, eitherUnmarked('pathRight', [R, fly(1)], [eitherUnmarked('pathAhead', [fly(1)], [eitherUnmarked('pathLeft', [L, fly(1)], [back])])])], true),
       photo,
       home,
     ),

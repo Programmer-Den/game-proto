@@ -40,10 +40,10 @@ export type Sensor =
   | 'gateOpen'
   | 'batteryLow'
   | 'signalGreen'
-  | 'signalBlue'
-  | 'unmarkedAhead'
-  | 'unmarkedLeft'
-  | 'unmarkedRight';
+  | 'signalBlue';
+
+/** The sensors that look at the tile next to the drone; they can also ask that it is `unmarked`. */
+export const PATH_SENSORS: readonly Sensor[] = ['pathAhead', 'pathLeft', 'pathRight'];
 
 export type Colour = 'green' | 'blue';
 export type TurnDir = 'left' | 'right';
@@ -55,6 +55,8 @@ export interface Block {
   dir?: TurnDir;
   sensor?: Sensor;
   not?: boolean;
+  /** On a path sensor: only a tile without a marker counts. */
+  unmarked?: boolean;
   colour?: Colour;
   /** The blocks inside a `repeat`, `while`, `if` or `if / else`. */
   body?: Block[];
@@ -113,7 +115,7 @@ export function newBlock(op: Op, sensors: readonly Sensor[]): Block {
   if (op === 'signal') b.colour = 'green';
   if (ASKING.includes(op)) {
     b.sensor = sensors[0] ?? 'pathAhead';
-    b.not = op === 'while' && b.sensor === 'atTarget';
+    b.not = false;
   }
   if (CONTAINERS.includes(op)) b.body = [];
   if (op === 'ifElse') b.alt = [];
@@ -150,10 +152,9 @@ const SENSORS = new Set<string>([
   'batteryLow',
   'signalGreen',
   'signalBlue',
-  'unmarkedAhead',
-  'unmarkedLeft',
-  'unmarkedRight',
 ]);
+/** The sensors older saves held, which are a path sensor with `unmarked` now. */
+const OLD_UNMARKED: Record<string, Sensor> = { unmarkedAhead: 'pathAhead', unmarkedLeft: 'pathLeft', unmarkedRight: 'pathRight' };
 
 /** Reads a saved list of blocks, dropping anything that isn't one; at most `depth` deep. */
 export function readBlocks(raw: unknown, depth = 0): Block[] {
@@ -168,8 +169,10 @@ export function readBlocks(raw: unknown, depth = 0): Block[] {
     if (s.op === 'turn') b.dir = s.dir === 'left' ? 'left' : 'right';
     if (s.op === 'signal') b.colour = s.colour === 'blue' ? 'blue' : 'green';
     if (ASKING.includes(s.op)) {
-      b.sensor = SENSORS.has(s.sensor as string) ? s.sensor : 'pathAhead';
+      const old = OLD_UNMARKED[s.sensor as string];
+      b.sensor = old ?? (SENSORS.has(s.sensor as string) ? s.sensor : 'pathAhead');
       b.not = s.not === true;
+      if ((old || s.unmarked === true) && PATH_SENSORS.includes(b.sensor!)) b.unmarked = true;
     }
     if (CONTAINERS.includes(s.op)) b.body = readBlocks(s.body, depth + 1);
     if (s.op === 'ifElse') b.alt = readBlocks(s.alt, depth + 1);

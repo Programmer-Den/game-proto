@@ -48,12 +48,16 @@ date in the same PR as the change (see the root `AGENTS.md`).
 - **Blocks** (`game/program.ts`): `Op` is fly, turn, photo, home, repeat, wait, if, ifElse, while,
   lamp, hover, fast, charger, charge, signal, marker, back, over, lift, call. Numbers (`NUMBERED`):
   fly and fly fast 1 to 9 tiles, repeat 2 to 9, hover 1 to 9 s. The asking blocks (`ASKING`: wait,
-  if, ifElse, while) hold a `sensor` and `not`. Containers hold `body` (and `alt` for ifElse).
+  if, ifElse, while) hold a `sensor`, `not` and, on a path sensor (`PATH_SENSORS`), `unmarked` (only
+  a tile without a marker counts). All four read the same: **[☐ not] [sensor ▾]**, plus
+  **[☐ unmarked]** on a path sensor once `marker` is open. Older saves' `unmarkedAhead`, `unmarkedLeft`
+  and `unmarkedRight` sensors read as the path sensor with `unmarked` (`readBlocks`). Containers hold `body` (and `alt` for ifElse).
 - **Editor** (`game/editor.ts`): `rows(list)` turns a list into rows (hat, blocks, `else` and `end`
   rows). The highlighted row is the insertion point (`insert`): after the hat comes the first block,
   a container's header puts the block first inside it, `else` first in its alt list, `end` after the
   container. `remove` takes out a block (a container with all inside it). Chips on a row cycle its
-  values. A program holds at most 200 blocks.
+  values or tick a box; the sensor chip opens a list of the contract's sensors under it (`pick`,
+  `drawSensorPick`, closed by a tap anywhere else). Chips that don't fit a row are squeezed. A program holds at most 200 blocks.
 - **Sim** (`game/sim.ts`): ticks of 250 ms (`TICK_MS`); a tile takes 2 ticks (1 with fly fast),
   a turn 1, a photo 2, a lift 2. Tiles: `#` wall, `.` floor, `W` window (drones start at the
   windows in reading order and `home` flies to the nearest), `T` target, `K` camera (a cone that
@@ -122,7 +126,7 @@ The dev build puts `game` on `window`; the playthrough reads `game.scene.getScen
   `program` (every drone's `main` and `routine`), `flight` (`variant`, `tick`, `result`, `seen`,
   `drones` with `x`, `y`, `dir`, `home`, `battery`) and `result` (`won`, `why`, `paid`, `stars`).
 - `buttons`: `mission-<i>` (where it is on screen now), `map-left`, `map-right`, `map-strip`,
-  `brief-close`, `buy-<intelId>`, `plan`, `back`, `tab-program`, `tab-map`, `tool-<op>`, `row-<i>`, `chip-<row>-<n|dir|not|sensor|colour>`,
+  `brief-close`, `buy-<intelId>`, `plan`, `back`, `tab-program`, `tab-map`, `tool-<op>`, `row-<i>`, `chip-<row>-<n|dir|not|sensor|unmarked|colour>`, `sensor-<sensor>` (in the open sensor list),
   `drone-<i>`, `tab-main`, `tab-routine`, `scroll-up`, `scroll-down`, `remove`, `clear`, `launch`,
   `stop`, `speed`, `map-<i>`, `result-retry`, `result-contracts`, `result-next`.
 
@@ -134,7 +138,7 @@ one new command, and that the obvious program without the new command falls shor
 the Laser Library, the Toy Factory, the Server Cellar, the Air Ducts, the Clock Tower and the Deep
 Ducts, and without waiting or charging on the Art Gallery, the Laser Vault and the Print Shop. It
 also checks that side contracts bring no new command and share their main contract's commands and
-district. `e2e/editor.spec.ts` (no browser) checks `move` and `depthAfter`.
+district. `e2e/editor.spec.ts` (no browser) checks `move`, `depthAfter` and reading the old unmarked sensors.
 
 ## Sound
 

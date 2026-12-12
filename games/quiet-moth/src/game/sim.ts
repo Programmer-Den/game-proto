@@ -276,7 +276,7 @@ export class Sim {
 
   // ---- sensors --------------------------------------------------------------------------------
 
-  sense(d: Drone, s: Sensor): boolean {
+  sense(d: Drone, s: Sensor, unmarked = false): boolean {
     const ahead = (turn: number) => {
       const [dx, dy] = DIRS[(d.dir + turn + 4) % 4];
       return { x: d.x + dx, y: d.y + dy };
@@ -298,17 +298,11 @@ export class Sim {
     const now = this.tick;
     switch (s) {
       case 'pathAhead':
-        return look(0);
+        return look(0, unmarked);
       case 'pathLeft':
-        return look(-1);
+        return look(-1, unmarked);
       case 'pathRight':
-        return look(1);
-      case 'unmarkedAhead':
-        return look(0, true);
-      case 'unmarkedLeft':
-        return look(-1, true);
-      case 'unmarkedRight':
-        return look(1, true);
+        return look(1, unmarked);
       case 'atTarget':
         return this.at(d.x, d.y) === 'T';
       case 'camAway':
@@ -334,7 +328,7 @@ export class Sim {
     }
   }
   private cond(d: Drone, b: Block) {
-    return this.sense(d, b.sensor ?? 'pathAhead') !== !!b.not;
+    return this.sense(d, b.sensor ?? 'pathAhead', !!b.unmarked) !== !!b.not;
   }
 
   // ---- the interpreter ------------------------------------------------------------------------
