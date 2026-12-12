@@ -26,11 +26,13 @@ export interface Progress {
   intel: Record<string, string[]>;
   /** Each mission's programs as last flown or edited, one per drone. */
   programs: Record<string, Program[]>;
+  /** Missions whose expected solution was shown: they pay nothing from then on. */
+  peeked: string[];
   flights: number;
 }
 
 export function emptyProgress(): Progress {
-  return { credits: 0, earned: 0, stars: MISSIONS.map(() => 0), best: MISSIONS.map(() => 0), intel: {}, programs: {}, flights: 0 };
+  return { credits: 0, earned: 0, stars: MISSIONS.map(() => 0), best: MISSIONS.map(() => 0), intel: {}, programs: {}, peeked: [], flights: 0 };
 }
 
 const count = (v: unknown, max = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
@@ -45,6 +47,7 @@ export function loadProgress(): Progress {
     p.flights = count(raw.flights);
     if (Array.isArray(raw.stars)) p.stars = p.stars.map((_, i) => count(raw.stars![i], 7));
     if (Array.isArray(raw.best)) p.best = p.best.map((_, i) => count(raw.best![i]));
+    if (Array.isArray(raw.peeked)) p.peeked = MISSIONS.filter((m) => raw.peeked!.includes(m.id)).map((m) => m.id);
     for (const m of MISSIONS) {
       const bought = raw.intel?.[m.id];
       if (Array.isArray(bought)) p.intel[m.id] = m.intel.filter((i) => bought.includes(i.id)).map((i) => i.id);

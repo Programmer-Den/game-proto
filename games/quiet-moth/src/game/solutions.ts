@@ -6,8 +6,10 @@ import type { Block, Colour, Program, Sensor } from './program';
  * hazard or the sim that makes a mission impossible fails there. They also set each mission's par.
  */
 
-const fly = (n: number): Block => ({ op: 'fly', n });
-const fast = (n: number): Block => ({ op: 'fast', n });
+const F: Block = { op: 'fly' };
+/** `n` tiles: one fly block, or a repeat round it. */
+const fly = (n: number): Block => (n === 1 ? F : repeat(n, F));
+const fast = (n: number): Block => (n === 1 ? { op: 'fast' } : repeat(n, { op: 'fast' }));
 const R: Block = { op: 'turn', dir: 'right' };
 const L: Block = { op: 'turn', dir: 'left' };
 const photo: Block = { op: 'photo' };
@@ -22,7 +24,9 @@ const lift: Block = { op: 'lift' };
 const call: Block = { op: 'call' };
 const hover = (n: number): Block => ({ op: 'hover', n });
 const signal = (colour: Colour): Block => ({ op: 'signal', colour });
-const repeat = (n: number, ...body: Block[]): Block => ({ op: 'repeat', n, body });
+function repeat(n: number, ...body: Block[]): Block {
+  return { op: 'repeat', n, body };
+}
 const wait = (sensor: Sensor, not = false): Block => ({ op: 'wait', sensor, not });
 const when = (sensor: Sensor, body: Block[], not = false): Block => ({ op: 'if', sensor, not, body });
 const either = (sensor: Sensor, body: Block[], alt: Block[], not = false): Block => ({ op: 'ifElse', sensor, not, body, alt });
@@ -32,10 +36,10 @@ const loop = (sensor: Sensor, body: Block[], not = false): Block => ({ op: 'whil
 const main = (...list: Block[]): Program => ({ main: list, routine: [] });
 
 export const SOLUTIONS: Record<string, Program[]> = {
-  gardenShed: [main(fly(8))],
-  pottingShed: [main(fly(4), R, fly(3), L, fly(4))],
-  boathouse: [main(fly(4), R, fly(2), L, fly(5), photo)],
-  oldMill: [main(fly(4), R, fly(2), L, fly(4), photo, home)],
+  gardenShed: [main(F, F, F)],
+  pottingShed: [main(fly(8))],
+  boathouse: [main(fly(4), R, fly(3), L, fly(4))],
+  oldMill: [main(fly(4), R, fly(2), L, fly(4), photo)],
   stairHall: [main(repeat(3, fly(2), R, fly(2), L), fly(2), photo, home)],
   architect: [main(fly(4), wait('camAway'), fly(7), R, fly(1), photo, home)],
   twinCottages: [main(fly(5), when('pathLeft', [L]), when('pathRight', [R]), fly(2), photo, home)],

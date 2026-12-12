@@ -1,4 +1,5 @@
-import type { Op, Sensor } from './program';
+import { type Op, type Program, type Sensor, programSize } from './program';
+import { SOLUTIONS } from './solutions';
 import type { Goal, Hazards } from './sim';
 
 /**
@@ -44,7 +45,7 @@ export interface Mission {
   drones?: number;
   /** 1 to 5: sets the base pay. */
   difficulty: number;
-  /** The most blocks for the blocks star. */
+  /** The most blocks for the blocks star: the expected solution's blocks plus `PAR_ROOM`. */
   par: number;
   /** What the third star asks: never seen, battery left (`qualityPar` %), or done within `qualityPar` seconds. */
   quality: Quality;
@@ -149,7 +150,7 @@ function room(w: number, h: number, tx: number, ty: number): string[] {
 
 const PATH: Sensor[] = ['pathAhead', 'pathLeft', 'pathRight', 'atTarget'];
 
-export const MISSIONS: readonly Mission[] = [
+const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
   {
     id: 'gardenShed',
     district: 'suburbs',
@@ -157,21 +158,32 @@ export const MISSIONS: readonly Mission[] = [
     sensors: [],
     goal: 'reach',
     difficulty: 1,
-    par: 1,
     quality: 'time',
     qualityPar: 5,
     tags: [],
     intel: [],
-    maps: [['############', '#..f.....f.#', 'W.......T..#', '#.ff.......#', '############']],
+    maps: [['#######', '#..f..#', 'W..T..#', '#.ff..#', '#######']],
   },
   {
     id: 'pottingShed',
+    district: 'suburbs',
+    unlock: 'repeat',
+    sensors: [],
+    goal: 'reach',
+    difficulty: 1,
+    quality: 'time',
+    qualityPar: 6,
+    tags: [],
+    intel: [],
+    maps: [['###########', '#ff.ff.ff.#', 'W.......T.#', '#ff.ff.ff.#', '###########']],
+  },
+  {
+    id: 'boathouse',
     district: 'suburbs',
     unlock: 'turn',
     sensors: [],
     goal: 'reach',
     difficulty: 1,
-    par: 5,
     quality: 'time',
     qualityPar: 8,
     tags: [],
@@ -179,29 +191,14 @@ export const MISSIONS: readonly Mission[] = [
     maps: [['##########', 'W....#.ff#', '####.#...#', '#ff#.#.f.#', '#.......T#', '##########']],
   },
   {
-    id: 'boathouse',
+    id: 'oldMill',
     district: 'suburbs',
     unlock: 'photo',
     sensors: [],
     goal: 'photo',
     difficulty: 1,
-    par: 6,
     quality: 'time',
     qualityPar: 9,
-    tags: [],
-    intel: [],
-    maps: [['############', 'W....#######', '####.#ffff.#', '####.....T.#', '####.#ffff.#', '############']],
-  },
-  {
-    id: 'oldMill',
-    district: 'suburbs',
-    unlock: 'home',
-    sensors: [],
-    goal: 'photoHome',
-    difficulty: 1,
-    par: 7,
-    quality: 'time',
-    qualityPar: 14,
     tags: [],
     intel: [],
     maps: [['###########', 'W....######', '####.#ff..#', '####....T.#', '###########']],
@@ -209,11 +206,10 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'stairHall',
     district: 'suburbs',
-    unlock: 'repeat',
+    unlock: 'home',
     sensors: [],
     goal: 'photoHome',
     difficulty: 2,
-    par: 8,
     quality: 'time',
     qualityPar: 20,
     tags: [],
@@ -227,7 +223,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['camAway'],
     goal: 'photoHome',
     difficulty: 2,
-    par: 7,
     quality: 'unseen',
     tags: ['stealth'],
     hazards: { cams: [{ dirs: [3, 1], hold: 8, range: 3 }] },
@@ -245,7 +240,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: PATH,
     goal: 'photoHome',
     difficulty: 2,
-    par: 8,
     quality: 'time',
     qualityPar: 10,
     tags: [],
@@ -262,7 +256,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: PATH,
     goal: 'photoHome',
     difficulty: 2,
-    par: 7,
     quality: 'time',
     qualityPar: 10,
     tags: [],
@@ -280,7 +273,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: PATH,
     goal: 'photoHome',
     difficulty: 2,
-    par: 7,
     quality: 'time',
     qualityPar: 14,
     tags: [],
@@ -295,7 +287,6 @@ export const MISSIONS: readonly Mission[] = [
     goal: 'photoHome',
     dark: true,
     difficulty: 3,
-    par: 10,
     quality: 'time',
     qualityPar: 55,
     tags: ['dark', 'maze'],
@@ -312,7 +303,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['laserOff', 'pathAhead'],
     goal: 'photoHome',
     difficulty: 3,
-    par: 5,
     quality: 'unseen',
     tags: ['stealth', 'timing'],
     hazards: { lasers: [{ on: 6, off: 6, offset: 6 }, { on: 6, off: 6 }] },
@@ -330,7 +320,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['fanGap', 'doorOpen', 'pathAhead'],
     goal: 'photoHome',
     difficulty: 3,
-    par: 7,
     quality: 'time',
     qualityPar: 8,
     tags: ['timing'],
@@ -350,7 +339,6 @@ export const MISSIONS: readonly Mission[] = [
     goal: 'photoHome',
     battery: 40,
     difficulty: 3,
-    par: 10,
     quality: 'battery',
     qualityPar: 45,
     tags: ['energy'],
@@ -365,7 +353,6 @@ export const MISSIONS: readonly Mission[] = [
     goal: 'photoHome',
     battery: 30,
     difficulty: 3,
-    par: 11,
     quality: 'battery',
     qualityPar: 65,
     tags: ['energy'],
@@ -383,7 +370,6 @@ export const MISSIONS: readonly Mission[] = [
     goal: 'photoHome',
     drones: 2,
     difficulty: 3,
-    par: 13,
     quality: 'time',
     qualityPar: 20,
     tags: ['team'],
@@ -400,7 +386,6 @@ export const MISSIONS: readonly Mission[] = [
     drones: 2,
     hazards: { cams: [{ dirs: [1], hold: 99, range: 4 }] },
     difficulty: 4,
-    par: 14,
     quality: 'unseen',
     tags: ['team', 'stealth'],
     hidden: [{ x: 11, y: 1, w: 4, h: 5 }],
@@ -418,7 +403,6 @@ export const MISSIONS: readonly Mission[] = [
     drones: 4,
     hazards: { cams: [{ dirs: [1], hold: 99, range: 4 }] },
     difficulty: 4,
-    par: 28,
     quality: 'unseen',
     tags: ['team', 'stealth'],
     hidden: [{ x: 12, y: 1, w: 6, h: 7 }],
@@ -447,7 +431,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['pathAhead', 'pathLeft', 'pathRight', 'atTarget'],
     goal: 'photoHome',
     difficulty: 4,
-    par: 7,
     quality: 'time',
     qualityPar: 85,
     tags: ['maze'],
@@ -462,7 +445,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['pathAhead', 'pathLeft', 'pathRight', 'atTarget'],
     goal: 'photoHome',
     difficulty: 4,
-    par: 13,
     quality: 'time',
     qualityPar: 140,
     tags: ['maze'],
@@ -481,7 +463,6 @@ export const MISSIONS: readonly Mission[] = [
     goal: 'photoHome',
     battery: 36,
     difficulty: 4,
-    par: 8,
     quality: 'battery',
     qualityPar: 15,
     tags: ['energy', 'stealth'],
@@ -496,7 +477,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['laserOff', 'pathAhead'],
     goal: 'photoHome',
     difficulty: 5,
-    par: 9,
     quality: 'unseen',
     tags: ['stealth', 'timing'],
     hazards: { lasers: [{ on: 4, off: 8, offset: 5 }] },
@@ -514,7 +494,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['pathAhead', 'atTarget'],
     goal: 'photoHome',
     difficulty: 5,
-    par: 18,
     quality: 'time',
     qualityPar: 34,
     tags: [],
@@ -526,11 +505,10 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'hedgeMaze',
     district: 'suburbs',
-    after: 'pottingShed',
+    after: 'boathouse',
     sensors: [],
     goal: 'reach',
     difficulty: 1,
-    par: 9,
     quality: 'time',
     qualityPar: 10,
     tags: [],
@@ -544,7 +522,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: [],
     goal: 'photoHome',
     difficulty: 2,
-    par: 7,
     quality: 'time',
     qualityPar: 20,
     tags: [],
@@ -558,7 +535,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['camAway'],
     goal: 'photoHome',
     difficulty: 2,
-    par: 9,
     quality: 'unseen',
     tags: ['stealth'],
     hazards: {
@@ -581,7 +557,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: PATH,
     goal: 'photoHome',
     difficulty: 2,
-    par: 9,
     quality: 'time',
     qualityPar: 11,
     tags: [],
@@ -596,7 +571,6 @@ export const MISSIONS: readonly Mission[] = [
     goal: 'photoHome',
     dark: true,
     difficulty: 3,
-    par: 10,
     quality: 'time',
     qualityPar: 45,
     tags: ['dark', 'maze'],
@@ -613,7 +587,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['laserOff', 'pathAhead'],
     goal: 'photoHome',
     difficulty: 3,
-    par: 9,
     quality: 'unseen',
     tags: ['stealth', 'timing'],
     hazards: {
@@ -638,7 +611,6 @@ export const MISSIONS: readonly Mission[] = [
     goal: 'photoHome',
     battery: 30,
     difficulty: 3,
-    par: 8,
     quality: 'battery',
     qualityPar: 70,
     tags: ['energy'],
@@ -652,7 +624,6 @@ export const MISSIONS: readonly Mission[] = [
     sensors: ['pathAhead', 'pathLeft', 'pathRight', 'atTarget'],
     goal: 'photoHome',
     difficulty: 4,
-    par: 13,
     quality: 'time',
     qualityPar: 105,
     tags: ['maze'],
@@ -664,6 +635,12 @@ export const MISSIONS: readonly Mission[] = [
     maps: [maze(25, 15, 4096, 12, [13, 7]), maze(25, 15, 777, 12, [15, 9])],
   },
 ];
+
+/** Par is always the expected solution's blocks plus this many. */
+export const PAR_ROOM = 2;
+/** The expected solution of a mission, one program per drone (`game/solutions.ts`). */
+export const solutionOf = (m: { id: string }): Program[] => SOLUTIONS[m.id] ?? [];
+export const MISSIONS: readonly Mission[] = CONTRACTS.map((m) => ({ ...m, par: solutionOf(m).reduce((n, p) => n + programSize(p), 0) + PAR_ROOM }));
 
 export const MISSION_COUNT = MISSIONS.length;
 
@@ -690,9 +667,18 @@ export const basePay = (m: Mission) => 100 * m.difficulty;
 /** What each star after the first adds: the blocks star and the quality star. */
 export const BLOCKS_SHARE = 0.3;
 export const QUALITY_SHARE = 0.5;
-export function payFor(m: Mission, stars: { blocks: boolean; quality: boolean }) {
+/** What each block under par adds, for up to `PAR_ROOM` blocks (as few as the expected solution). */
+export const UNDER_SHARE = 0.1;
+/** How many blocks under par a program of `blocks` blocks is, as far as the pay counts them. */
+export const underPar = (m: Mission, blocks: number) => Math.max(0, Math.min(PAR_ROOM, m.par - blocks));
+export function payFor(m: Mission, stars: { blocks: boolean; quality: boolean }, blocks = m.par) {
   const base = basePay(m);
-  return base + (stars.blocks ? Math.round(base * BLOCKS_SHARE) : 0) + (stars.quality ? Math.round(base * QUALITY_SHARE) : 0);
+  return (
+    base +
+    (stars.blocks ? Math.round(base * BLOCKS_SHARE) : 0) +
+    (stars.quality ? Math.round(base * QUALITY_SHARE) : 0) +
+    Math.round(base * UNDER_SHARE) * underPar(m, blocks)
+  );
 }
 
 /** How a flight went, for the stars. */

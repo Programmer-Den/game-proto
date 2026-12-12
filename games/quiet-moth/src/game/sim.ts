@@ -372,7 +372,7 @@ export class Sim {
         case 'fly':
         case 'fast':
         case 'over':
-          return { kind: 'move', left: b.op === 'over' ? 1 : (b.n ?? 1), dir: d.dir, ticks: b.op === 'fast' ? FAST_TICKS : MOVE_TICKS, over: b.op === 'over', t: 0 };
+          return { kind: 'move', left: 1, dir: d.dir, ticks: b.op === 'fast' ? FAST_TICKS : MOVE_TICKS, over: b.op === 'over', t: 0 };
         case 'turn':
           d.dir = (d.dir + (b.dir === 'left' ? 3 : 1)) % 4;
           this.events.push({ kind: 'turn', drone: d.id });
