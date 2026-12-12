@@ -23,7 +23,7 @@ import {
   type Mission,
   type Outcome,
 } from '../game/missions';
-import { type Program, ASKING, cloneProgram, emptyProgram, GROUP, NUMBERED, programSize, type Op, type Sensor } from '../game/program';
+import { type Program, ASKING, PATH_SENSORS, cloneProgram, emptyProgram, GROUP, NUMBERED, programSize, type Op, type Sensor } from '../game/program';
 import { MAX_TICKS, Sim, TICK_MS, TICKS_PER_SECOND, type SimEvent } from '../game/sim';
 import { depthAfter, insert, move, remove, rows, type Row } from '../game/editor';
 import { isOpen, loadProgress, saveProgress, starCount, STAR_BLOCKS, STAR_DONE, STAR_QUALITY, type Progress } from '../game/save';
@@ -116,6 +116,8 @@ export class GameScene extends Phaser.Scene {
   /** Whether the briefing shows (always on a desktop; on a phone once a contract is tapped). */
   briefingOpen = false;
   private drag: Drag | null = null;
+  /** The open sensor list: the row it belongs to and where its chip sits. */
+  private pick: { row: number; x: number; y: number; w: number; top: number } | null = null;
   /** The tool tapped last, whose help shows under the toolbox. */
   private helpOp: Op | null = null;
   /** Tiles explored by flights on each map of the contract, as `x,y`. */
@@ -824,6 +826,7 @@ export class GameScene extends Phaser.Scene {
     this.flight = null;
     this.result = null;
     this.drag = null;
+    this.pick = null;
     playMusic(SONG, 'calm');
     this.layout();
   }
@@ -835,6 +838,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private changed() {
+    this.pick = null;
     this.progress.programs[this.m.id] = this.programs.map(cloneProgram);
     this.save();
     this.layout();
@@ -867,6 +871,8 @@ export class GameScene extends Phaser.Scene {
       this.layoutEditor(8, top + 4, ew, this.H - top - 12, flying);
       this.layoutMap(8 + ew + 8, top + 4, this.W - ew - 24, this.H - top - 12, flying);
     }
+    if (flying || this.result || (this.compact && this.tab !== 'program')) this.pick = null;
+    if (this.pick) this.drawSensorPick();
     if (this.result) this.showResult();
     if (this.drag?.moved) this.drawDrag();
   }
@@ -1047,35 +1053,80 @@ export class GameScene extends Phaser.Scene {
     const label = b.op === 'ifElse' ? t('op-if') : t(`op-${b.op}` as TextKey);
     const lx = ix + this.s(15);
     const lt = this.text(lx, cy, label, size, C.ink, { fontStyle: 'bold' }).setOrigin(0, 0.5).setDepth(3);
+    // The chips that set the block's values; squeezed together when they don't fit the row.
+    const chips: { key: string; label: string; tap: () => void }[] = [];
+    const num = NUMBERED[b.op];
+    if (num) {
+      const n = b.n ?? num.start;
+      const word = b.op === 'repeat' ? t('times', { n }) : b.op === 'hover' ? t('seconds', { n }) : t('tiles', { n });
+      chips.push({ key: 'n', label: word, tap: () => (b.n = n >= num.max ? num.min : n + 1) });
+    }
+    if (b.op === 'turn') chips.push({ key: 'dir', label: t(b.dir === 'left' ? 'left' : 'right'), tap: () => (b.dir = b.dir === 'left' ? 'right' : 'left') });
+    if (b.op === 'signal') chips.push({ key: 'colour', label: t(b.colour === 'blue' ? 'blue' : 'green'), tap: () => (b.colour = b.colour === 'blue' ? 'green' : 'blue') });
+    if (ASKING.includes(b.op)) {
+      // Every asking block reads the same: [☐ not] [sensor ▾], and [☐ unmarked] on a path sensor once markers are open.
+      const sensor = b.sensor ?? 'pathAhead';
+      chips.push({ key: 'not', label: `${b.not ? '☑' : '☐'} ${t('not')}`, tap: () => (b.not = !b.not) });
+      chips.push({ key: 'sensor', label: `${t(`sen-${sensor}` as TextKey)} ▾`, tap: () => {} });
+      if (PATH_SENSORS.includes(sensor) && commandsFor(this.mission).includes('marker'))
+        chips.push({ key: 'unmarked', label: `${b.unmarked ? '☑' : '☐'} ${t('unmarked')}`, tap: () => (b.unmarked = !b.unmarked) });
+    }
+    const widths = chips.map((c) => Math.min(this.s(150), Math.max(this.s(this.compact ? 36 : 22), c.label.length * this.s(7) + this.s(12))));
     let cx = lx + lt.width + 6;
-    const chip = (key: string, s: string, tap: () => void) => {
-      const tw = Math.min(this.s(150), Math.max(this.s(this.compact ? 36 : 22), s.length * this.s(7) + this.s(12)));
-      const [box] = this.button(`chip-${index}-${key}`, cx + tw / 2, cy, tw, rowH - this.s(6), s, () => {
+    const room = ix + iw - 4 - cx - chips.length * 4;
+    const fit = Math.min(1, room / Math.max(1, widths.reduce((a, w) => a + w, 0)));
+    chips.forEach((c, k) => {
+      const tw = Math.floor(widths[k] * fit);
+      const left = cx;
+      const [box] = this.button(`chip-${index}-${c.key}`, cx + tw / 2, cy, tw, rowH - this.s(6), c.label, () => {
         if (flying) return;
         this.selected = index;
-        tap();
+        if (c.key === 'sensor') {
+          // The sensor is picked from a list under the chip.
+          this.pick = this.pick?.row === index ? null : { row: index, x: left, y: y + rowH, w: tw, top: y };
+          ui('click');
+          this.layout();
+          return;
+        }
+        c.tap();
         ui('click');
         this.changed();
       }, { fill: 0x0e1420, size: this.s(12), depth: 4 });
       box.setStrokeStyle(1, 0xffffff, 0.5);
       cx += tw + 4;
+    });
+  }
+
+  /** The list of the contract's sensors that opens under a sensor chip. */
+  private drawSensorPick() {
+    const pick = this.pick;
+    const row = pick ? rows(this.list())[pick.row] : null;
+    if (!pick || !row || row.kind !== 'block' || !ASKING.includes(row.block.op)) {
+      this.pick = null;
+      return;
+    }
+    const b = row.block;
+    const offered = this.m.sensors.length ? this.m.sensors : (['pathAhead'] as Sensor[]);
+    const close = () => {
+      this.pick = null;
+      this.layout();
     };
-    const num = NUMBERED[b.op];
-    if (num) {
-      const n = b.n ?? num.start;
-      const word = b.op === 'repeat' ? t('times', { n }) : b.op === 'hover' ? t('seconds', { n }) : t('tiles', { n });
-      chip('n', word, () => (b.n = n >= num.max ? num.min : n + 1));
-    }
-    if (b.op === 'turn') chip('dir', t(b.dir === 'left' ? 'left' : 'right'), () => (b.dir = b.dir === 'left' ? 'right' : 'left'));
-    if (b.op === 'signal') chip('colour', t(b.colour === 'blue' ? 'blue' : 'green'), () => (b.colour = b.colour === 'blue' ? 'green' : 'blue'));
-    if (ASKING.includes(b.op)) {
-      chip('not', b.not ? t('not') : '·', () => (b.not = !b.not));
-      const offered = this.m.sensors.length ? this.m.sensors : (['pathAhead'] as Sensor[]);
-      chip('sensor', t(`sen-${b.sensor ?? 'pathAhead'}` as TextKey), () => {
-        const i = offered.indexOf(b.sensor ?? 'pathAhead');
-        b.sensor = offered[(i + 1) % offered.length];
-      });
-    }
+    this.add.rectangle(0, 0, this.W, this.H, 0x000000, 0.25).setOrigin(0).setDepth(40).setInteractive().on('pointerdown', close);
+    const w = Math.max(pick.w, this.s(180));
+    const h = this.s(this.compact ? 40 : 26);
+    const x = Math.min(pick.x, this.W - w - 8);
+    // Below the chip, or above it when the list would run off the bottom.
+    const y = pick.y + offered.length * h + 8 <= this.H ? pick.y + 2 : Math.max(this.top, pick.top - offered.length * h - 2);
+    this.add.rectangle(x - 3, y - 3, w + 6, offered.length * h + 6, C.panel).setOrigin(0).setStrokeStyle(1, C.accent).setDepth(41);
+    offered.forEach((sen, k) => {
+      this.button(`sensor-${sen}`, x + w / 2, y + k * h + h / 2, w, h - 2, t(`sen-${sen}` as TextKey), () => {
+        b.sensor = sen;
+        if (!PATH_SENSORS.includes(sen)) delete b.unmarked;
+        this.pick = null;
+        ui('click');
+        this.changed();
+      }, { primary: sen === (b.sensor ?? 'pathAhead'), depth: 42, size: this.s(12) });
+    });
   }
 
   /** Outlines the block the shown drone is running, in flight. */

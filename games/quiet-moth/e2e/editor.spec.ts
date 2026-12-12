@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { depthAfter, insert, move, rows } from '../src/game/editor';
-import type { Block } from '../src/game/program';
+import { type Block, readBlocks } from '../src/game/program';
 
 // The editor's drag and drop, without a browser: moving a block (a container with all inside it) to
 // after another row, and refusing to drop a container into itself.
@@ -38,4 +38,11 @@ test('moves blocks into and out of containers, never into themselves', () => {
   expect(move(list, 2, 3)).toBe(3);
   expect(ops(list)).toEqual(['start', 'repeat', 'end', 'fly']);
   expect(list[0].body).toHaveLength(0);
+});
+
+test('reads the old unmarked sensors as a path sensor with unmarked ticked', () => {
+  const [b] = readBlocks([{ op: 'ifElse', sensor: 'unmarkedLeft', not: true, body: [], alt: [] }]);
+  expect(b).toMatchObject({ sensor: 'pathLeft', not: true, unmarked: true });
+  // Unmarked only sticks to a path sensor.
+  expect(readBlocks([{ op: 'if', sensor: 'atTarget', unmarked: true, body: [] }])[0].unmarked).toBeUndefined();
 });
