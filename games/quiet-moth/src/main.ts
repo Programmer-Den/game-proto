@@ -19,7 +19,8 @@ const game = new Phaser.Game({
 });
 // The flight controls and the editor's buttons sit along the bottom, so the corner row goes top right.
 setupGame(game, { howToPlay, trophies, corner: 'top-right' });
-setupScaling(game, { fill: true });
+// Upright screens get their own layout: the map over the program and the city map scrolling down.
+setupScaling(game, { fill: true, bothWays: true });
 
 // Handy for poking at state from the browser console during development, and read by the
 // playthrough test.
