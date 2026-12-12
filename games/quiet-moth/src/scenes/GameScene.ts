@@ -13,7 +13,11 @@ import {
   MAIN,
   MISSIONS,
   QUALITY_SHARE,
+  UNDER_SHARE,
+  PAR_ROOM,
   basePay,
+  solutionOf,
+  underPar,
   commandsFor,
   mainOf,
   payFor,
@@ -118,6 +122,8 @@ export class GameScene extends Phaser.Scene {
   private drag: Drag | null = null;
   /** The open sensor list: the row it belongs to and where its chip sits. */
   private pick: { row: number; x: number; y: number; w: number; top: number } | null = null;
+  /** The warning before the expected solution is shown is up. */
+  asking = false;
   /** The tool tapped last, whose help shows under the toolbox. */
   private helpOp: Op | null = null;
   /** Tiles explored by flights on each map of the contract, as `x,y`. */
@@ -182,6 +188,8 @@ export class GameScene extends Phaser.Scene {
       tab: this.tab,
       briefing: this.briefingOpen,
       mapScroll: this.mapScroll,
+      peeked: this.progress.peeked.includes(this.m.id),
+      asking: this.asking,
       program: JSON.parse(JSON.stringify(this.programs)) as Program[],
       flight: f
         ? {
@@ -642,7 +650,9 @@ export class GameScene extends Phaser.Scene {
       t('payBase', { n: base }),
       t('payBlocks', { par: m.par, n: Math.round(base * BLOCKS_SHARE) }),
       t(`payQuality-${m.quality}` as TextKey, { par: m.qualityPar ?? 0, n: Math.round(base * QUALITY_SHARE) }),
+      t('payUnder', { n: Math.round(base * UNDER_SHARE), most: PAR_ROOM }),
     ];
+    if (this.progress.peeked.includes(m.id)) lines.push(t('payPeeked'));
     for (const l of lines) {
       const tx = text(rx, ry, l, s(13), C.ink, { wordWrap: { width: colW } });
       ry += tx.height + 3;
@@ -827,6 +837,7 @@ export class GameScene extends Phaser.Scene {
     this.result = null;
     this.drag = null;
     this.pick = null;
+    this.asking = false;
     playMusic(SONG, 'calm');
     this.layout();
   }
@@ -874,6 +885,7 @@ export class GameScene extends Phaser.Scene {
     if (flying || this.result || (this.compact && this.tab !== 'program')) this.pick = null;
     if (this.pick) this.drawSensorPick();
     if (this.result) this.showResult();
+    if (this.asking) this.drawSolutionAsk();
     if (this.drag?.moved) this.drawDrag();
   }
 
@@ -1012,6 +1024,12 @@ export class GameScene extends Phaser.Scene {
         this.button(`map-${i}`, sx + bh / 2, by, bh, bh, `${i + 1}`, () => this.pickVariant(i), { primary: i === v, size: s(13), enabled: !flying });
         sx += bh + 4;
       });
+    // The expected solution, once the contract has been done.
+    if (this.progress.stars[this.mission] & STAR_DONE) {
+      const sw = this.compact ? s(92) : 110;
+      this.button('solution', sx + sw / 2, by, sw, bh, t('solution'), () => this.askSolution(), { size: s(13), enabled: !flying });
+      sx += sw + 8;
+    }
     // On a phone the status runs along the controls; on a desktop it sits over the top of the map.
     if (this.compact) this.statusText = this.text(sx + 8, by, '', s(12), C.dim, { wordWrap: { width: Math.max(80, x0 + w - sx - 16) } }).setOrigin(0, 0.5);
     else this.statusText = this.text(x0 + 8, y0 + 6, '', 12, C.ink, { backgroundColor: '#0e1420cc', padding: { x: 6, y: 3 }, wordWrap: { width: w - 16 } }).setDepth(6);
@@ -1058,7 +1076,7 @@ export class GameScene extends Phaser.Scene {
     const num = NUMBERED[b.op];
     if (num) {
       const n = b.n ?? num.start;
-      const word = b.op === 'repeat' ? t('times', { n }) : b.op === 'hover' ? t('seconds', { n }) : t('tiles', { n });
+      const word = b.op === 'repeat' ? t('times', { n }) : t('seconds', { n });
       chips.push({ key: 'n', label: word, tap: () => (b.n = n >= num.max ? num.min : n + 1) });
     }
     if (b.op === 'turn') chips.push({ key: 'dir', label: t(b.dir === 'left' ? 'left' : 'right'), tap: () => (b.dir = b.dir === 'left' ? 'right' : 'left') });
@@ -1395,9 +1413,11 @@ export class GameScene extends Phaser.Scene {
     const i = this.mission;
     const stars = starsFor(m, o);
     const bits = STAR_DONE | (stars.blocks ? STAR_BLOCKS : 0) | (stars.quality ? STAR_QUALITY : 0);
-    const pay = payFor(m, stars);
-    const paid = Math.max(0, pay - this.progress.best[i]);
-    this.progress.best[i] = Math.max(this.progress.best[i], pay);
+    const pay = payFor(m, stars, o.blocks);
+    // Once its expected solution was shown, a contract pays nothing more.
+    const peeked = this.progress.peeked.includes(m.id);
+    const paid = peeked ? 0 : Math.max(0, pay - this.progress.best[i]);
+    if (!peeked) this.progress.best[i] = Math.max(this.progress.best[i], pay);
     this.progress.stars[i] |= bits;
     this.progress.credits += paid;
     this.progress.earned += paid;
@@ -1434,7 +1454,8 @@ export class GameScene extends Phaser.Scene {
     const m = this.m;
     const s = (n: number) => this.s(n);
     const w = Math.min(this.W - 40, s(420));
-    const h = s(r.won ? 250 : 180);
+    const under = r.won ? underPar(m, r.outcome!.blocks) : 0;
+    const h = s(r.won ? (under ? 274 : 250) : 180);
     const x = this.W / 2;
     const y = this.H / 2;
     const depth = 40;
@@ -1471,8 +1492,16 @@ export class GameScene extends Phaser.Scene {
       this.text(x - w / 2 + s(40), ty, `${ok ? '★' : '☆'}  ${line}`, s(15), ok ? C.gold : C.dim).setDepth(depth + 1);
       ty += s(24);
     }
+    if (under) {
+      this.text(x - w / 2 + s(40), ty, `✦  ${t('underParDone', { n: under })}`, s(15), C.gold).setDepth(depth + 1);
+      ty += s(24);
+    }
     ty += s(6);
-    const paidLine = r.paid ? t('earned', { n: r.paid }) : t('earnedNone', { n: this.progress.best[this.mission] });
+    const paidLine = r.paid
+      ? t('earned', { n: r.paid })
+      : this.progress.peeked.includes(m.id)
+        ? t('earnedPeeked')
+        : t('earnedNone', { n: this.progress.best[this.mission] });
     this.text(x, ty, paidLine, s(15), C.ink, { fontStyle: 'bold', wordWrap: { width: w - 40 }, align: 'center' }).setOrigin(0.5, 0).setDepth(depth + 1);
     const by = y + h / 2 - bh / 2 - s(12);
     const bw = Math.min(s(120), (w - 60) / 3);
@@ -1484,6 +1513,51 @@ export class GameScene extends Phaser.Scene {
         this.mission = next;
         this.toMap(true);
       }, { primary: true, depth: depth + 2, size: s(13) });
+  }
+
+  /** Shows the expected solution: at once if it was shown before, otherwise after a warning that it ends the pay. */
+  private askSolution() {
+    if (this.progress.peeked.includes(this.m.id)) return this.showSolution();
+    this.asking = true;
+    this.layout();
+  }
+
+  private drawSolutionAsk() {
+    const s = (n: number) => this.s(n);
+    const w = Math.min(this.W - 40, s(420));
+    const h = s(165);
+    const x = this.W / 2;
+    const y = this.H / 2;
+    const depth = 40;
+    const close = () => {
+      this.asking = false;
+      this.layout();
+    };
+    this.add.rectangle(0, 0, this.W, this.H, 0x000000, 0.5).setOrigin(0).setDepth(depth).setInteractive().on('pointerdown', close);
+    this.add.rectangle(x, y, w, h, C.panel).setStrokeStyle(2, C.gold).setDepth(depth).setInteractive();
+    this.text(x, y - h / 2 + s(18), t('solutionAsk'), s(19), C.gold, { fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(depth + 1);
+    this.text(x, y - h / 2 + s(54), t('solutionWarn'), s(14), C.ink, { wordWrap: { width: w - 40 }, align: 'center' }).setOrigin(0.5, 0).setDepth(depth + 1);
+    const bh = s(34);
+    const bw = Math.min(s(150), (w - 60) / 2);
+    const by = y + h / 2 - bh / 2 - s(12);
+    this.button('solution-no', x - bw / 2 - 10, by, bw, bh, t('cancel'), close, { depth: depth + 2, size: s(13) });
+    this.button('solution-yes', x + bw / 2 + 10, by, bw, bh, t('solutionShow'), () => {
+      this.progress.peeked.push(this.m.id);
+      this.showSolution();
+    }, { primary: true, depth: depth + 2, size: s(13) });
+  }
+
+  /** Puts the expected solution in the editor in place of the programs. */
+  private showSolution() {
+    this.asking = false;
+    this.programs = solutionOf(this.m).map(cloneProgram);
+    this.drone = 0;
+    this.editRoutine = false;
+    this.selected = 0;
+    this.scroll = 0;
+    this.tab = 'program';
+    ui('click');
+    this.changed();
   }
 
   private retry() {

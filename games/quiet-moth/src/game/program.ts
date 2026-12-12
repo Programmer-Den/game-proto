@@ -50,7 +50,7 @@ export type TurnDir = 'left' | 'right';
 
 export interface Block {
   op: Op;
-  /** Tiles to fly, times to repeat or seconds to hover. */
+  /** Times to repeat or seconds to hover. */
   n?: number;
   dir?: TurnDir;
   sensor?: Sensor;
@@ -73,8 +73,6 @@ export interface Program {
 export const CONTAINERS: readonly Op[] = ['repeat', 'if', 'ifElse', 'while'];
 /** Blocks that hold a number, and its range. */
 export const NUMBERED: Partial<Record<Op, { min: number; max: number; start: number }>> = {
-  fly: { min: 1, max: 9, start: 1 },
-  fast: { min: 1, max: 9, start: 1 },
   repeat: { min: 2, max: 9, start: 2 },
   hover: { min: 1, max: 9, start: 1 },
 };
@@ -176,7 +174,10 @@ export function readBlocks(raw: unknown, depth = 0): Block[] {
     }
     if (CONTAINERS.includes(s.op)) b.body = readBlocks(s.body, depth + 1);
     if (s.op === 'ifElse') b.alt = readBlocks(s.alt, depth + 1);
-    out.push(b);
+    // Fly and fly fast used to take a tile count; an older save's count becomes a repeat round one tile.
+    const tiles = typeof s.n === 'number' ? Math.min(9, Math.floor(s.n)) : 1;
+    if ((s.op === 'fly' || s.op === 'fast') && tiles > 1) out.push({ op: 'repeat', n: tiles, body: [b] });
+    else out.push(b);
   }
   return out;
 }

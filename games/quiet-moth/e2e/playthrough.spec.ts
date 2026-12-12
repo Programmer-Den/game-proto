@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Plays the first contract with real inputs: opens its briefing, plans the flight by tapping the fly
-// block into the program and its tile count up to 8, launches the drone and watches it fly to the
+// block into the program three times, launches the drone and watches it fly to the
 // target. The payout comes up with all three stars, and back on the city map the second one is open.
 // Game state is only read, through the `game` object the dev build puts on window.
 
@@ -147,12 +147,14 @@ test('plays the first round', async ({ page }, testInfo) => {
   // Tap the fly block in: it goes in under the start and is highlighted.
   await press('tool-fly');
   s = await game.state();
-  expect(s.program[0].main).toEqual([{ op: 'fly', n: 1 }]);
+  expect(s.program[0].main).toEqual([{ op: 'fly' }]);
   expect(s.selected).toBe(1);
-  // Tap its tile count up from 1 to 8: the target is 8 tiles ahead of the window.
-  for (let i = 0; i < 7; i++) await press('chip-1-n');
+  // Fly moves one tile and the target is 3 tiles ahead of the window: two more, each under the last.
+  await press('tool-fly');
+  await press('tool-fly');
   s = await game.state();
-  expect(s.program[0].main).toEqual([{ op: 'fly', n: 8 }]);
+  expect(s.program[0].main).toEqual([{ op: 'fly' }, { op: 'fly' }, { op: 'fly' }]);
+  expect(s.selected).toBe(3);
   await snap('playthrough-1-program');
 
   // Launch: the drone flies the program, tile by tile.
@@ -162,7 +164,7 @@ test('plays the first round', async ({ page }, testInfo) => {
   let shot = false;
   const done = await play(30_000, async () => {
     const now = await game.state();
-    if (!shot && now.flight && now.flight.drones[0].x >= 4) {
+    if (!shot && now.flight && now.flight.drones[0].x >= 2) {
       shot = true;
       await snap('playthrough-2-flying');
     }
@@ -171,11 +173,12 @@ test('plays the first round', async ({ page }, testInfo) => {
   expect(done, 'flight over').toBe(true);
   s = await game.state();
   expect(s.flight!.result).toBe('won');
-  expect(s.flight!.drones[0]).toMatchObject({ x: 8, y: 2 });
+  expect(s.flight!.drones[0]).toMatchObject({ x: 3, y: 2 });
   expect(s.result!.won, 'the contract is done').toBe(true);
   expect(s.result!.stars, 'all three stars: done, within par and quick').toEqual({ done: true, blocks: true, quality: true });
-  expect(s.result!.paid, 'base pay and both bonuses').toBe(180);
-  expect(s.credits).toBe(180);
+  // 3 blocks is the expected solution, 2 under par (5): 10% of the base pay for each.
+  expect(s.result!.paid, 'base pay, both bonuses and the under-par bonus').toBe(200);
+  expect(s.credits).toBe(200);
   expect(s.stars[0]).toBe(3);
   await frame();
   await snap('playthrough-3-paid');

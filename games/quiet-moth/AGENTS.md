@@ -47,7 +47,8 @@ date in the same PR as the change (see the root `AGENTS.md`).
   per contract (`Mission.sensors`), not commands. Keep it that way: `e2e/missions.spec.ts` checks it.
 - **Blocks** (`game/program.ts`): `Op` is fly, turn, photo, home, repeat, wait, if, ifElse, while,
   lamp, hover, fast, charger, charge, signal, marker, back, over, lift, call. Numbers (`NUMBERED`):
-  fly and fly fast 1 to 9 tiles, repeat 2 to 9, hover 1 to 9 s. The asking blocks (`ASKING`: wait,
+  repeat 2 to 9, hover 1 to 9 s. Fly and fly fast always move one tile (an older save's tile count
+  reads as a repeat round one fly, `readBlocks`), so repeat opens with the second contract. The asking blocks (`ASKING`: wait,
   if, ifElse, while) hold a `sensor`, `not` and, on a path sensor (`PATH_SENSORS`), `unmarked` (only
   a tile without a marker counts). All four read the same: **[☐ not] [sensor ▾]**, plus
   **[☐ unmarked]** on a path sensor once `marker` is open. Older saves' `unmarkedAhead`, `unmarkedLeft`
@@ -83,11 +84,16 @@ date in the same PR as the change (see the root `AGENTS.md`).
   tile round a drone, two with the lamp or outside the dark). Intel kinds: `area`, `timing` (on/off
   seconds on lasers, doors and fans) and `chargers` (pads and sockets show).
 - **Pay and stars** (`payFor`, `starsFor`): base `100 × difficulty` for success, +30% within `par`
-  blocks (all drones' programs and routines), +50% for the quality goal (`unseen`, `battery` left
+  blocks (all drones' programs and routines), +10% (`UNDER_SHARE`) for each block under par up to
+  `PAR_ROOM` (`underPar`), +50% for the quality goal (`unseen`, `battery` left
   ≥ `qualityPar` %, or `time` ≤ `qualityPar` s). Over several maps the worst measure counts. Stars
   are kept as bits and only added to; a replay pays `max(0, pay − best)`.
-- **Solutions** (`game/solutions.ts`): a program per contract using only its open commands; `par`
-  and the time and battery goals are set from them, with some room.
+- **Solutions** (`game/solutions.ts`): the expected program per contract (`solutionOf`), using only
+  its open commands. `par` is computed from it: its blocks plus `PAR_ROOM` (2), so a contract has no
+  `par` of its own. The time and battery goals are set from it with some room. Once a contract is
+  done, **Solution** (`solution`, on the map's controls) puts it in the editor, after a warning
+  (`asking`, `drawSolutionAsk`) the first time: the contract is then in `Progress.peeked` and pays
+  nothing again (`payOut`), which its briefing and result box say.
 - **Difficulty:** the alarm's sighting limit, 3 / 2 / 1.
 - **Trophies** (`src/trophies/`): `firstFlight` (a contract done), `firstPhoto`, `ghost` (a stealth
   contract unseen), `tidy` (10 contracts within par), `thrifty` (a battery contract with half left),
@@ -114,7 +120,7 @@ date in the same PR as the change (see the root `AGENTS.md`).
 
 ## Save keys
 
-- `quiet-moth-progress`: `{ credits, earned, stars: number[30] (bits: 1 done, 2 within par, 4 quality), best: number[30], intel: { [missionId]: intelId[] }, programs: { [missionId]: Program[] }, flights }`, indexed like `MISSIONS` (an older, shorter save reads as not done for the new ones).
+- `quiet-moth-progress`: `{ credits, earned, stars: number[30] (bits: 1 done, 2 within par, 4 quality), best: number[30], intel: { [missionId]: intelId[] }, programs: { [missionId]: Program[] }, peeked: missionId[], flights }`, indexed like `MISSIONS` (an older, shorter save reads as not done for the new ones).
 - `quiet-moth-trophies`: kept by `shared/trophies.ts`.
 
 ## Test hooks
@@ -122,23 +128,25 @@ date in the same PR as the change (see the root `AGENTS.md`).
 The dev build puts `game` on `window`; the playthrough reads `game.scene.getScene('Game')`:
 
 - `state`: `screen`, `mission`, `credits`, `stars` (counts), `intel`, `drone`, `selected` (row),
-  `compact`, `tab`, `briefing` (open), `mapScroll`,
+  `compact`, `tab`, `briefing` (open), `mapScroll`, `peeked` (this contract's solution was shown),
+  `asking` (the solution warning is up),
   `program` (every drone's `main` and `routine`), `flight` (`variant`, `tick`, `result`, `seen`,
   `drones` with `x`, `y`, `dir`, `home`, `battery`) and `result` (`won`, `why`, `paid`, `stars`).
 - `buttons`: `mission-<i>` (where it is on screen now), `map-left`, `map-right`, `map-strip`,
   `brief-close`, `buy-<intelId>`, `plan`, `back`, `tab-program`, `tab-map`, `tool-<op>`, `row-<i>`, `chip-<row>-<n|dir|not|sensor|unmarked|colour>`, `sensor-<sensor>` (in the open sensor list),
   `drone-<i>`, `tab-main`, `tab-routine`, `scroll-up`, `scroll-down`, `remove`, `clear`, `launch`,
-  `stop`, `speed`, `map-<i>`, `result-retry`, `result-contracts`, `result-next`.
+  `stop`, `speed`, `map-<i>`, `solution`, `solution-yes`, `solution-no`, `result-retry`, `result-contracts`, `result-next`.
 
-The playthrough taps `mission-1` (locked, nothing happens), `plan`, `tool-fly`, `chip-1-n` seven
-times (fly 8 tiles) and `launch`, and checks the drone reaches the target with all three stars, 180
-credits and the `firstFlight` trophy, and that `mission-1` then opens. `e2e/missions.spec.ts` (no
-browser) flies every solution on every map and checks the stars, that each contract brings at most
+The playthrough taps `mission-1` (locked, nothing happens), `plan`, `tool-fly` three times (three
+tiles) and `launch`, and checks the drone reaches the target with all three stars, 200 credits (2
+under par) and the `firstFlight` trophy, and that `mission-1` then opens. `e2e/missions.spec.ts` (no
+browser) flies every solution on every map and checks the stars, that par is the solution plus 2
+and the under-par pay, that each contract brings at most
 one new command, and that the obvious program without the new command falls short on Blackout,
 the Laser Library, the Toy Factory, the Server Cellar, the Air Ducts, the Clock Tower and the Deep
 Ducts, and without waiting or charging on the Art Gallery, the Laser Vault and the Print Shop. It
 also checks that side contracts bring no new command and share their main contract's commands and
-district. `e2e/editor.spec.ts` (no browser) checks `move`, `depthAfter` and reading the old unmarked sensors.
+district. `e2e/editor.spec.ts` (no browser) checks `move`, `depthAfter` and reading old saves (unmarked sensors, fly with a tile count).
 
 ## Sound
 
@@ -155,11 +163,11 @@ locked contract, an empty launch or a block refused `refuse`.
 - **A new contract:** add it to `MISSIONS` (at most one `unlock`, the sensors it needs; a main
   contract inserted mid-road shifts the save indexes, so add it at the end of `MAIN`), its
   solution to `SOLUTIONS`, and `m-<id>` and `s-<id>` texts. Run `npx playwright test missions.spec
-  --project=quiet-moth` and set `par` and `qualityPar` from what it prints.
+  --project=quiet-moth` and set `qualityPar` from what it prints (par follows the solution).
 - **A new command:** add it to `Op`, `GROUP` (and `NUMBERED`, `CONTAINERS` or `ASKING` if it
   takes a value), run it in `Sim.nextAction`, give it `op-<op>` and `help-<op>` texts, and unlock it
   with a contract that has none yet.
 - **A new tile or hazard:** handle it in `Sim` (`passable`, `hazards`), draw it in `drawTile` and
   give the timing intel its cycle if it has one.
-- **Contract 1** is what the playthrough plays: changing its map, the fly block's range or its pay
+- **Contract 1** is what the playthrough plays: changing its map, its solution or its pay
   means updating the playthrough.

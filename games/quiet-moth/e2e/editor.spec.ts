@@ -46,3 +46,7 @@ test('reads the old unmarked sensors as a path sensor with unmarked ticked', () 
   // Unmarked only sticks to a path sensor.
   expect(readBlocks([{ op: 'if', sensor: 'atTarget', unmarked: true, body: [] }])[0].unmarked).toBeUndefined();
 });
+
+test('reads an old fly with a tile count as a repeat round one fly', () => {
+  expect(readBlocks([{ op: 'fly', n: 4 }, { op: 'fast', n: 1 }])).toEqual([{ op: 'repeat', n: 4, body: [{ op: 'fly' }] }, { op: 'fast' }]);
+});

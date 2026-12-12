@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { MAIN, MISSIONS, commandsFor, starsFor } from '../src/game/missions';
+import { MAIN, MISSIONS, PAR_ROOM, commandsFor, payFor, starsFor } from '../src/game/missions';
 import { type Block, type Program, programSize } from '../src/game/program';
 import { MAX_TICKS, Sim, TICKS_PER_SECOND } from '../src/game/sim';
 import { SOLUTIONS } from '../src/game/solutions';
@@ -55,6 +55,16 @@ for (const [index, m] of MISSIONS.entries()) {
   });
 }
 
+test('par is the expected solution plus two, and each block under it pays 10% more', () => {
+  for (const m of MISSIONS) expect(m.par, m.id).toBe(SOLUTIONS[m.id].reduce((n, p) => n + programSize(p), 0) + PAR_ROOM);
+  const m = MISSIONS[0];
+  const all = { blocks: true, quality: true };
+  expect(payFor(m, all, m.par)).toBe(180);
+  expect(payFor(m, all, m.par - 1)).toBe(190);
+  expect(payFor(m, all, m.par - 2)).toBe(200);
+  expect(payFor(m, all, m.par - 5), 'no more than the expected solution earns').toBe(200);
+});
+
 test('side contracts bring no new command and branch off a main contract', () => {
   for (const [i, m] of MISSIONS.entries()) {
     if (!m.after) continue;
@@ -76,6 +86,8 @@ test('every mission brings at most one new command', () => {
 });
 
 // The new command of a mission should be needed: the obvious program without it falls short.
+/** Flies `n` tiles straight on: fly moves one tile, so a repeat round it. */
+const go = (n: number): Block => ({ op: 'repeat', n, body: [{ op: 'fly' }] });
 const follow: Block = {
   op: 'while',
   sensor: 'atTarget',
@@ -84,21 +96,21 @@ const follow: Block = {
     {
       op: 'ifElse',
       sensor: 'pathRight',
-      body: [{ op: 'turn', dir: 'right' }, { op: 'fly', n: 1 }],
-      alt: [{ op: 'ifElse', sensor: 'pathAhead', body: [{ op: 'fly', n: 1 }], alt: [{ op: 'turn', dir: 'left' }] }],
+      body: [{ op: 'turn', dir: 'right' }, { op: 'fly' }],
+      alt: [{ op: 'ifElse', sensor: 'pathAhead', body: [{ op: 'fly' }], alt: [{ op: 'turn', dir: 'left' }] }],
     },
   ],
 };
 const shortcuts: [string, Block[], (r: ReturnType<typeof fly>) => boolean][] = [
   ['blackout', [follow, { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
-  ['laserLibrary', [{ op: 'fly', n: 9 }, { op: 'fly', n: 1 }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
-  ['toyFactory', [{ op: 'fly', n: 9 }, { op: 'fly', n: 2 }, { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
-  ['serverCellar', [{ op: 'fly', n: 9 }, { op: 'fly', n: 5 }, { op: 'turn', dir: 'right' }, { op: 'fly', n: 4 }], (r) => r.result !== 'won'],
+  ['laserLibrary', [go(9), { op: 'fly' }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
+  ['toyFactory', [go(9), go(2), { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
+  ['serverCellar', [go(9), go(5), { op: 'turn', dir: 'right' }, go(4)], (r) => r.result !== 'won'],
   ['airDucts', [follow, { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
-  ['artGallery', [{ op: 'fly', n: 9 }, { op: 'fly', n: 3 }, { op: 'turn', dir: 'right' }, { op: 'fly', n: 1 }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
-  ['laserVault', [{ op: 'fly', n: 9 }, { op: 'fly', n: 4 }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
-  ['printShop', [{ op: 'fly', n: 9 }, { op: 'fly', n: 8 }, { op: 'turn', dir: 'right' }, { op: 'fly', n: 2 }, { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
-  ['clockTower', [{ op: 'fly', n: 7 }, { op: 'lift' }, { op: 'fly', n: 5 }, { op: 'turn', dir: 'right' }, { op: 'fly', n: 2 }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
+  ['artGallery', [go(9), go(3), { op: 'turn', dir: 'right' }, { op: 'fly' }, { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
+  ['laserVault', [go(9), go(4), { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
+  ['printShop', [go(9), go(8), { op: 'turn', dir: 'right' }, go(2), { op: 'photo' }, { op: 'home' }], (r) => r.result !== 'won'],
+  ['clockTower', [go(7), { op: 'lift' }, go(5), { op: 'turn', dir: 'right' }, go(2), { op: 'photo' }, { op: 'home' }], (r) => r.outcome.seen > 0],
 ];
 for (const [id, list, fails] of shortcuts)
   test(`${id} needs its command`, () => {

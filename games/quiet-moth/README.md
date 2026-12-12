@@ -19,8 +19,10 @@ contracts that bring none and practise what you know.
 - **Plan the flight:** drag a block from the toolbox into the program: a line shows where it will
   land, inside a container too. Drag a block by its grip to move it (a container with all inside
   it), or onto the toolbox to remove it. Tapping still works: a tapped block goes in under the
-  highlighted row, and a tapped row is highlighted. Tap a value on a block to change it: the tiles
-  to fly, left or right, the sensor a condition asks, `not`, the signal's colour. **Remove** takes
+  highlighted row, and a tapped row is highlighted. Fly moves one tile; put it in a **repeat** to fly
+  further. Tap a value on a block to change it: the times to repeat, left or right, the signal's
+  colour. Every condition reads **[☐ not] [sensor ▾]**: tick `not`, and pick the sensor from a list
+  (path sensors also get **[☐ unmarked]** once markers are open). **Remove** takes
   out the highlighted block, **Clear** all of them.
 - **Launch** flies the program; **Stop** ends the flight and **Speed** flies it at ×1, ×2 or ×4.
   The drone flies only what the program says: it bumps into walls, and cameras and lasers spot it
@@ -44,8 +46,10 @@ contracts that bring none and practise what you know.
 ## Pay and intel
 
 A contract pays a base for success that grows with its difficulty, plus 30% for a program within
-its par of blocks and 50% for its quality goal: never seen, battery left or a quick flight. A
-replay only pays what it beats your best pay by. Credits buy **intel** for a contract: the plan of
+its par of blocks, 10% more for each block under par (up to 2), and 50% for its quality goal:
+never seen, battery left or a quick flight. Par is always the expected solution plus two blocks. A
+replay only pays what it beats your best pay by. Once a contract is done, **Solution** shows the
+expected program in the editor, but from then on that contract pays nothing. Credits buy **intel** for a contract: the plan of
 a hidden wing, the timing of every hazard, or where the chargers are. The way in and the target
 are always free, and every tile a drone has flown past stays on the plan.
 
@@ -53,7 +57,7 @@ are always free, and every tile a drone has flown past stays on the plan.
 
 ## The commands
 
-One new command a contract, in this order: fly, turn, take photo, fly home, repeat, wait until, if,
+One new command a contract, in this order: fly, repeat, turn, take photo, fly home, wait until, if,
 if / else, while, lamp on, hover, fly fast, fly to charger, charge up, signal, drop marker, back to
 marker, fly over, take lift and run routine. The Greenhouse and the Harbour Villa bring none and
 use what you know, and so do the side contracts: the Hedge Maze, the Lighthouse, the Art Gallery,
@@ -65,7 +69,7 @@ the Farmhouses, the Wine Cellar, the Laser Vault, the Print Shop and the Canal D
   resting on it, and **charge up** fills it on a pad or a socket.
 - **Teams:** each drone has its own program. They wait for each other with **signal** and the
   green and blue signal sensors, and hold gates and camera power switches down by sitting on them.
-- **Mazes:** **drop marker** leaves a mark the unmarked path sensors see, and **back to marker**
+- **Mazes:** **drop marker** leaves a mark that a path sensor with **unmarked** ticked looks past, and **back to marker**
   flies back to the last one, out of a dead end.
 
 ![Blackout: the lamp lights the maze as the drone follows the wall](docs/screenshots/dark.webp)
