@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { MAIN, MISSIONS, PAR_ROOM, commandsFor, payFor, starsFor } from '../src/game/missions';
-import { type Block, type Program, programSize } from '../src/game/program';
+import { type Block, GROUP, type Program, programSize } from '../src/game/program';
 import { MAX_TICKS, Sim, TICKS_PER_SECOND } from '../src/game/sim';
 import { SOLUTIONS } from '../src/game/solutions';
 
@@ -74,6 +74,11 @@ test('side contracts bring no new command and branch off a main contract', () =>
     expect(commandsFor(i)).toEqual(commandsFor(main));
     expect(m.district).toBe(MISSIONS[main].district);
   }
+});
+
+test('every command is open by the 30th main contract', () => {
+  const all = Object.keys(GROUP);
+  expect(new Set(commandsFor(MAIN[29])).size, 'commands open at the 30th').toBe(all.length);
 });
 
 test('every mission brings at most one new command', () => {

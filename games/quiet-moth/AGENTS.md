@@ -9,8 +9,8 @@ date in the same PR as the change (see the root `AGENTS.md`).
 - **Screens:** one scene, `GameScene`, with `screen` `contracts` or `program`. The contracts screen
   is the **city map**: a world wider than the screen in a container (`world`), scrolled by dragging
   it, the mouse wheel, ◀ ▶ (`map-left`, `map-right`) or the strip at the bottom left (`map-strip`,
-  every district in small with the part on screen framed). The 30 contracts (`MISSIONS` in
-  `game/missions.ts`) lie along it: the 22 main contracts (`MAIN`) as numbered circles on a winding
+  every district in small with the part on screen framed). The 38 contracts (`MISSIONS` in
+  `game/missions.ts`) lie along it: the 30 main contracts (`MAIN`) as numbered circles on a winding
   road through the seven `DISTRICTS` (tinted zones), each with a pill naming its new command, and the
   8 side contracts as diamonds on dashed side roads, in a lane above or below the road
   (`layoutNodes`). Locked contracts show a padlock. The map opens scrolled to the picked contract
@@ -24,9 +24,10 @@ date in the same PR as the change (see the root `AGENTS.md`).
   gold (`Drone.current`, `drawRunning`).
 - **Main road and side contracts:** a main contract opens once the main contract before it is done;
   a side contract (`Mission.after`, the id of the main contract it branches off) opens once that one
-  is done, offers the same commands (`commandsFor` follows `mainOf`) and never brings a new one. Side
-  contracts sit at the end of `MISSIONS` so old saves keep their indexes; a new one goes at the end
-  too. **Next contract** goes to the next main contract (`nextMain`).
+  is done, offers the same commands (`commandsFor` follows `mainOf`) and never brings a new one. The save keeps
+  stars and pay by mission id, so a contract can go anywhere in `MISSIONS`: the order of the main
+  contracts is the road. Every command is open by the 30th main contract (`missions.spec` checks
+  it); the ones after it bring none. **Next contract** goes to the next main contract (`nextMain`).
 - **Drag and drop** (`startDrag`, `dragMove`, `dragEnd`, `drawDrag`): a press on a toolbox block, a
   program row, a map node, the map or the strip starts a `Drag`; it turns into a drag after
   `DRAG_START` pixels, otherwise the release is a tap as before (a tapped block goes in under the
@@ -53,7 +54,8 @@ date in the same PR as the change (see the root `AGENTS.md`).
   it is shut a program block dropped on the map is removed (`binRect`). Launch / Stop always sit on
   the map's controls.
 - **The rule of the game:** every contract brings **at most one new command** (`Mission.unlock`;
-  the Greenhouse and the Harbour Villa bring none). Sensors are choices on the asking blocks, offered
+  the Greenhouse, the Harbour Villa and the practice contracts (the Bakery, the Corner Shops, the
+  Tram Depot, the Cinema, the Bottling Plant, the Sewers, the Observatory, the Opera House) bring none). Sensors are choices on the asking blocks, offered
   per contract (`Mission.sensors`), not commands. Keep it that way: `e2e/missions.spec.ts` checks it.
 - **Blocks** (`game/program.ts`): `Op` is fly, turn, photo, home, repeat, wait, if, ifElse, while,
   lamp, hover, fast, charger, charge, signal, marker, back, over, lift, call. Numbers (`NUMBERED`):
@@ -88,7 +90,9 @@ date in the same PR as the change (see the root `AGENTS.md`).
   tick, `time` after `MAX_TICKS` (15 minutes).
 - **Missions** (`game/missions.ts`): each has a `district` (a side contract its main contract's)
   and `maps`, one map or several (all must be flown by one program); `maze(w, h, seed, loops,
-  target)`, `ell` (bending south, or north), `stairs`, `room` and `hotel` make some of them. Goals:
+  target)`, `ell` (bending south, or north), `stairs`, `room`, `hotel` and `corridor(moves, marks)`
+  (a corridor from a window along moves like `'E4 S2 E3'`, flown by `route` in `solutions.ts`) make
+  some of them. Goals:
   `reach`, `photo`, `photoHome` (every target photographed and every drone home). `hidden` rects
   and the whole of a `dark` map are unknown until bought (`Intel` kind `area`) or flown past (one
   tile round a drone, two with the lamp or outside the dark). Intel kinds: `area`, `timing` (on/off
@@ -131,7 +135,7 @@ date in the same PR as the change (see the root `AGENTS.md`).
 
 ## Save keys
 
-- `quiet-moth-progress`: `{ credits, earned, stars: number[30] (bits: 1 done, 2 within par, 4 quality), best: number[30], intel: { [missionId]: intelId[] }, programs: { [missionId]: Program[] }, peeked: missionId[], flights }`, indexed like `MISSIONS` (an older, shorter save reads as not done for the new ones).
+- `quiet-moth-progress`: `{ credits, earned, stars: { [missionId]: bits } (1 done, 2 within par, 4 quality), best: { [missionId]: credits }, intel: { [missionId]: intelId[] }, programs: { [missionId]: Program[] }, peeked: missionId[], flights }`. In memory `stars` and `best` are arrays indexed like `MISSIONS`; `saveProgress` keys them by id. An older save kept arrays by index, read through `OLD_ORDER` in `save.ts`; a contract it lacks reads as not done.
 - `quiet-moth-trophies`: kept by `shared/trophies.ts`.
 
 ## Test hooks
@@ -157,7 +161,8 @@ one new command, and that the obvious program without the new command falls shor
 the Laser Library, the Toy Factory, the Server Cellar, the Air Ducts, the Clock Tower and the Deep
 Ducts, and without waiting or charging on the Art Gallery, the Laser Vault and the Print Shop. It
 also checks that side contracts bring no new command and share their main contract's commands and
-district. `e2e/editor.spec.ts` (no browser) checks `move`, `depthAfter` and reading old saves (unmarked sensors, fly with a tile count).
+district, and that every command is open by the 30th main contract. `e2e/save.spec.ts` (no
+browser) checks the save by id and reading an older one. `e2e/editor.spec.ts` (no browser) checks `move`, `depthAfter` and reading old saves (unmarked sensors, fly with a tile count).
 
 ## Sound
 
@@ -169,10 +174,10 @@ locked contract, an empty launch or a block refused `refuse`.
 
 ## Common changes
 
-- **A new side contract:** add it at the end of `MISSIONS` with `after` (a main contract's id), that
+- **A new side contract:** add it to `MISSIONS` with `after` (a main contract's id), that
   contract's `district`, no `unlock`, and its solution and texts as below; the city map places it.
-- **A new contract:** add it to `MISSIONS` (at most one `unlock`, the sensors it needs; a main
-  contract inserted mid-road shifts the save indexes, so add it at the end of `MAIN`), its
+- **A new contract:** add it to `MISSIONS` where it goes on the road (at most one `unlock`, the
+  sensors it needs), its
   solution to `SOLUTIONS`, and `m-<id>` and `s-<id>` texts. Run `npx playwright test missions.spec
   --project=quiet-moth` and set `qualityPar` from what it prints (par follows the solution).
 - **A new command:** add it to `Op`, `GROUP` (and `NUMBERED`, `CONTAINERS` or `ASKING` if it

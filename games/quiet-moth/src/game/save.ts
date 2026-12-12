@@ -19,6 +19,7 @@ export interface Progress {
   credits: number;
   /** Credits earned in all. */
   earned: number;
+  /** Indexed like `MISSIONS` in memory; saved by mission id. */
   stars: number[];
   /** The best pay of each mission; a replay pays only what it beats it by. */
   best: number[];
@@ -35,6 +36,23 @@ export function emptyProgress(): Progress {
   return { credits: 0, earned: 0, stars: MISSIONS.map(() => 0), best: MISSIONS.map(() => 0), intel: {}, programs: {}, peeked: [], flights: 0 };
 }
 
+/**
+ * The order of `MISSIONS` when the save kept stars and best pay as arrays by index. Saves since keep
+ * them by mission id, so contracts can go anywhere on the road; an older save is read through this.
+ */
+const OLD_ORDER = [
+  'gardenShed', 'pottingShed', 'boathouse', 'oldMill', 'stairHall', 'architect', 'twinCottages', 'rowHouses', 'longBarn', 'blackout',
+  'laserLibrary', 'toyFactory', 'nightOffice', 'serverCellar', 'greenhouse', 'harbourWatch', 'harbourVilla', 'airDucts', 'deepDucts',
+  'furnitureStore', 'clockTower', 'grandHotel', 'hedgeMaze', 'lighthouse', 'artGallery', 'farmhouses', 'wineCellar', 'laserVault',
+  'printShop', 'canalDucts',
+];
+
+/** A saved per-mission number: by id, or from an older save's array by `OLD_ORDER`. */
+function byId(raw: unknown, id: string): unknown {
+  if (Array.isArray(raw)) return raw[OLD_ORDER.indexOf(id)];
+  return raw && typeof raw === 'object' ? (raw as Record<string, unknown>)[id] : undefined;
+}
+
 const count = (v: unknown, max = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
 
 export function loadProgress(): Progress {
@@ -45,8 +63,8 @@ export function loadProgress(): Progress {
     p.credits = count(raw.credits);
     p.earned = count(raw.earned);
     p.flights = count(raw.flights);
-    if (Array.isArray(raw.stars)) p.stars = p.stars.map((_, i) => count(raw.stars![i], 7));
-    if (Array.isArray(raw.best)) p.best = p.best.map((_, i) => count(raw.best![i]));
+    p.stars = MISSIONS.map((m) => count(byId(raw.stars, m.id), 7));
+    p.best = MISSIONS.map((m) => count(byId(raw.best, m.id)));
     if (Array.isArray(raw.peeked)) p.peeked = MISSIONS.filter((m) => raw.peeked!.includes(m.id)).map((m) => m.id);
     for (const m of MISSIONS) {
       const bought = raw.intel?.[m.id];
@@ -66,7 +84,9 @@ export function loadProgress(): Progress {
 
 export function saveProgress(p: Progress) {
   try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+    // Stars and best pay are kept by mission id, in memory by index in `MISSIONS`.
+    const keyed = (list: number[]) => Object.fromEntries(MISSIONS.flatMap((m, i) => (list[i] ? [[m.id, list[i]]] : [])));
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...p, stars: keyed(p.stars), best: keyed(p.best) }));
   } catch {
     // Storage can be blocked; the game still plays.
   }

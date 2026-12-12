@@ -34,6 +34,22 @@ const either = (sensor: Sensor, body: Block[], alt: Block[], not = false): Block
 const eitherUnmarked = (sensor: Sensor, body: Block[], alt: Block[]): Block => ({ op: 'ifElse', sensor, not: false, unmarked: true, body, alt });
 const loop = (sensor: Sensor, body: Block[], not = false): Block => ({ op: 'while', sensor, not, body });
 const main = (...list: Block[]): Program => ({ main: list, routine: [] });
+const DIR = 'ESWN';
+/** Flies the moves of a `corridor` (`'E4 S2 E3'`), starting east from its window. */
+function route(moves: string): Block[] {
+  const out: Block[] = [];
+  let facing = 0;
+  for (const m of moves.trim().split(/\s+/)) {
+    const d = DIR.indexOf(m[0]);
+    const turn = (d - facing + 4) % 4;
+    if (turn === 1) out.push(R);
+    else if (turn === 3) out.push(L);
+    else if (turn === 2) out.push(R, R);
+    facing = d;
+    out.push(fly(Number(m.slice(1))));
+  }
+  return out;
+}
 
 export const SOLUTIONS: Record<string, Program[]> = {
   gardenShed: [main(F, F, F)],
@@ -77,6 +93,20 @@ export const SOLUTIONS: Record<string, Program[]> = {
       routine: [R, fly(2), photo, R, R, fly(2), R],
     },
   ],
+  bakery: [main(...route('E4 S3 E5 N2 E3'), photo, home)],
+  cornerShops: [main(fly(3), either('pathLeft', [L], [R]), fly(3), either('pathRight', [R], [L]), fly(2), photo, home)],
+  tramDepot: [main(loop('pathAhead', [F]), R, loop('pathAhead', [F]), L, loop('pathAhead', [F]), photo, home)],
+  cinema: [main(lamp, loop('atTarget', [either('pathRight', [R, F], [either('pathAhead', [F], [L])])], true), photo, home)],
+  bottlingPlant: [main(fast(3), wait('fanGap'), fast(5), wait('fanGap'), fast(3), photo, home)],
+  sewers: [
+    main(
+      loop('atTarget', [marker, eitherUnmarked('pathRight', [R, F], [eitherUnmarked('pathAhead', [F], [eitherUnmarked('pathLeft', [L, F], [back])])])], true),
+      photo,
+      home,
+    ),
+  ],
+  observatory: [main(fly(6), lift, fly(5), photo, home)],
+  operaHouse: [{ main: [fly(2), call, fly(3), call, fly(4), call, fly(3), call, home], routine: [R, fly(2), photo, R, R, fly(2), R] }],
   hedgeMaze: [main(fly(3), R, fly(3), L, fly(4), L, fly(2), R, fly(2))],
   lighthouse: [main(repeat(6, fly(1), R, fly(1), L), photo, home)],
   artGallery: [main(fly(3), wait('camAway'), fly(5), wait('camAway'), fly(4), R, fly(1), photo, home)],

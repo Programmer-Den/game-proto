@@ -2,7 +2,7 @@
 
 A block-coding stealth puzzle. You run a quiet recon agency: for each contract you build a small
 drone's program from blocks, then launch it through a house at night to photograph its target and
-fly home unseen. Thirty contracts across a city map teach the drone to time cameras and lasers, fly
+fly home unseen. Thirty-eight contracts across a city map teach the drone to time cameras and lasers, fly
 in the dark, find chargers on a low battery, explore mazes with markers and work in teams of up to
 four drones: twenty-two along the main road, each bringing at most one new command, and eight side
 contracts that bring none and practise what you know.
@@ -64,8 +64,10 @@ are always free, and every tile a drone has flown past stays on the plan.
 
 One new command a contract, in this order: fly, repeat, turn, take photo, fly home, wait until, if,
 if / else, while, lamp on, hover, fly fast, fly to charger, charge up, signal, drop marker, back to
-marker, fly over, take lift and run routine. The Greenhouse and the Harbour Villa bring none and
-use what you know, and so do the side contracts: the Hedge Maze, the Lighthouse, the Art Gallery,
+marker, fly over, take lift and run routine. Every command is open by the 30th contract on the
+road. The Greenhouse, the Harbour Villa and eight practice contracts (the Bakery, the Corner Shops,
+the Tram Depot, the Cinema, the Bottling Plant, the Sewers, the Observatory and the Opera House)
+bring none and use what you know, and so do the side contracts: the Hedge Maze, the Lighthouse, the Art Gallery,
 the Farmhouses, the Wine Cellar, the Laser Vault, the Print Shop and the Canal Ducts.
 
 - **Darkness:** the path sensors see nothing until the lamp is on, and the plan shows only what you
