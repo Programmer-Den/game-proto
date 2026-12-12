@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { MAIN, MISSIONS, PAR_ROOM, commandsFor, payFor, starsFor } from '../src/game/missions';
+import { MAIN, MISSIONS, PAR_ROOM, commandsFor, payFor, solutionOf, starsFor } from '../src/game/missions';
 import { type Block, GROUP, type Program, programSize } from '../src/game/program';
 import { MAX_TICKS, Sim, TICKS_PER_SECOND } from '../src/game/sim';
 import { SOLUTIONS } from '../src/game/solutions';
@@ -34,7 +34,7 @@ export function fly(index: number, programs: Program[], map: string[]) {
 
 for (const [index, m] of MISSIONS.entries()) {
   test(`mission ${index + 1} ${m.id} is solvable`, () => {
-    const programs = SOLUTIONS[m.id];
+    const programs = solutionOf(m);
     expect(programs, 'a solution').toBeTruthy();
     expect(programs.length).toBe(m.drones ?? 1);
     const open = new Set(commandsFor(index));
@@ -56,7 +56,7 @@ for (const [index, m] of MISSIONS.entries()) {
 }
 
 test('par is the expected solution plus two, and each block under it pays 10% more', () => {
-  for (const m of MISSIONS) expect(m.par, m.id).toBe(SOLUTIONS[m.id].reduce((n, p) => n + programSize(p), 0) + PAR_ROOM);
+  for (const m of MISSIONS) expect(m.par, m.id).toBe(solutionOf(m).reduce((n, p) => n + programSize(p), 0) + PAR_ROOM);
   const m = MISSIONS[0];
   const all = { blocks: true, quality: true };
   expect(payFor(m, all, m.par)).toBe(180);
