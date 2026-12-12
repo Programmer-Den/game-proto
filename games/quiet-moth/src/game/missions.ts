@@ -148,6 +148,33 @@ function room(w: number, h: number, tx: number, ty: number): string[] {
   return rows.map((r) => r.join(''));
 }
 
+const STEP: Record<string, [number, number]> = { E: [1, 0], S: [0, 1], W: [-1, 0], N: [0, -1] };
+
+/**
+ * A corridor in from a window on the west wall along `moves` (`'E4 S2 E3'`: 4 tiles east, 2 south,
+ * 3 east), the target at its end. `marks` puts other tiles on the way: `{ 6: 'L' }` makes the 6th
+ * tile flown a laser. The same moves make its solution (`route` in `solutions.ts`).
+ */
+export function corridor(moves: string, marks: Record<number, string> = {}): string[] {
+  const cells: [number, number, string][] = [[0, 0, 'W']];
+  let x = 0;
+  let y = 0;
+  for (const m of moves.trim().split(/\s+/)) {
+    const [dx, dy] = STEP[m[0]];
+    for (let k = 0; k < Number(m.slice(1)); k++) {
+      x += dx;
+      y += dy;
+      cells.push([x, y, marks[cells.length] ?? '.']);
+    }
+  }
+  cells[cells.length - 1][2] = 'T';
+  const ys = cells.map((c) => c[1]);
+  const top = Math.min(...ys) - 1;
+  const rows = Array.from({ length: Math.max(...ys) - top + 2 }, () => Array<string>(Math.max(...cells.map((c) => c[0])) + 2).fill('#'));
+  for (const [cx, cy, c] of cells) rows[cy - top][cx] = c;
+  return rows.map((r) => r.join(''));
+}
+
 const PATH: Sensor[] = ['pathAhead', 'pathLeft', 'pathRight', 'atTarget'];
 
 const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
@@ -217,6 +244,18 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
     maps: [['###########', 'W..########', '##.##..f###', '##...######', '####.##ff##', '####...####', '######.####', '######..T##', '###########']],
   },
   {
+    id: 'bakery',
+    district: 'suburbs',
+    sensors: [],
+    goal: 'photoHome',
+    difficulty: 2,
+    quality: 'time',
+    qualityPar: 24,
+    tags: [],
+    intel: [],
+    maps: [corridor('E4 S3 E5 N2 E3')],
+  },
+  {
     id: 'architect',
     district: 'oldTown',
     unlock: 'wait',
@@ -267,6 +306,18 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
     ],
   },
   {
+    id: 'cornerShops',
+    district: 'oldTown',
+    sensors: PATH,
+    goal: 'photoHome',
+    difficulty: 2,
+    quality: 'time',
+    qualityPar: 12,
+    tags: [],
+    intel: [],
+    maps: [corridor('E3 N3 E2'), corridor('E3 S3 E2')],
+  },
+  {
     id: 'longBarn',
     district: 'oldTown',
     unlock: 'while',
@@ -278,6 +329,18 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
     tags: [],
     intel: [],
     maps: [ell(5, 3), ell(8, 2), ell(3, 5)],
+  },
+  {
+    id: 'tramDepot',
+    district: 'oldTown',
+    sensors: PATH,
+    goal: 'photoHome',
+    difficulty: 2,
+    quality: 'time',
+    qualityPar: 21,
+    tags: [],
+    intel: [],
+    maps: [corridor('E5 S3 E4'), corridor('E3 S5 E2'), corridor('E7 S2 E6')],
   },
   {
     id: 'blackout',
@@ -295,6 +358,19 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
       { id: 'east', price: 80, kind: 'area', room: 'east', rect: { x: 6, y: 0, w: 5, h: 9 } },
     ],
     maps: [maze(11, 9, 77), maze(11, 9, 4242)],
+  },
+  {
+    id: 'cinema',
+    district: 'nightQuarter',
+    sensors: PATH,
+    goal: 'photoHome',
+    dark: true,
+    difficulty: 3,
+    quality: 'time',
+    qualityPar: 42,
+    tags: ['dark', 'maze'],
+    intel: [{ id: 'plan', price: 90, kind: 'area', room: 'back', rect: { x: 0, y: 0, w: 9, h: 9 } }],
+    maps: [maze(9, 9, 515), maze(9, 9, 2024)],
   },
   {
     id: 'laserLibrary',
@@ -330,6 +406,19 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
       { id: 'packing', price: 50, kind: 'area', room: 'east', rect: { x: 11, y: 1, w: 3, h: 3 } },
     ],
     maps: [['###############', '#fffffffff#...#', 'W...S...F..T..#', '#fffffffff#...#', '############W##']],
+  },
+  {
+    id: 'bottlingPlant',
+    district: 'nightQuarter',
+    sensors: ['fanGap', 'doorOpen', 'pathAhead'],
+    goal: 'photoHome',
+    difficulty: 3,
+    quality: 'time',
+    qualityPar: 7,
+    tags: ['timing'],
+    hazards: { fans: [{ on: 1, off: 3 }, { on: 1, off: 4, offset: 2 }] },
+    intel: [{ id: 'timing', price: 80, kind: 'timing' }],
+    maps: [['##############', '#ffffffffff..#', 'W...F....F.T.#', '#ffffffffff#W#', '##############']],
   },
   {
     id: 'nightOffice',
@@ -456,6 +545,19 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
     maps: [maze(25, 15, 9001, 12, [13, 7]), maze(25, 15, 31337, 12, [11, 7])],
   },
   {
+    id: 'sewers',
+    district: 'underground',
+    sensors: ['pathAhead', 'pathLeft', 'pathRight', 'atTarget'],
+    goal: 'photoHome',
+    difficulty: 4,
+    quality: 'time',
+    qualityPar: 186,
+    tags: ['maze'],
+    hidden: [{ x: 0, y: 0, w: 19, h: 13 }],
+    intel: [{ id: 'tunnels', price: 120, kind: 'area', room: 'west', rect: { x: 0, y: 0, w: 19, h: 13 } }],
+    maps: [maze(19, 13, 4711, 8, [11, 5]), maze(19, 13, 1234, 8, [11, 7])],
+  },
+  {
     id: 'furnitureStore',
     district: 'uptown',
     unlock: 'over',
@@ -488,6 +590,19 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
     maps: [['################', 'W......1#......#', '#.ff.ff.#.ff.f.#', '#.......#1..L..#', '#.ff.ff.#.ff.f.#', '#.......#.....T#', '#.ff.ff.#.....W#', '################']],
   },
   {
+    id: 'observatory',
+    district: 'uptown',
+    sensors: ['pathAhead'],
+    goal: 'photoHome',
+    difficulty: 4,
+    quality: 'time',
+    qualityPar: 10,
+    tags: [],
+    hidden: [{ x: 7, y: 3, w: 7, h: 1 }],
+    intel: [{ id: 'dome', price: 60, kind: 'area', room: 'upper', rect: { x: 7, y: 3, w: 7, h: 1 } }],
+    maps: [['##############', 'W.....1#######', '#.ff.f.#######', '#######1....TW', '##############']],
+  },
+  {
     id: 'grandHotel',
     district: 'uptown',
     unlock: 'call',
@@ -500,6 +615,18 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
     hidden: [{ x: 0, y: 4, w: 12, h: 9 }],
     intel: [{ id: 'floors', price: 120, kind: 'area', room: 'upper', rect: { x: 0, y: 4, w: 12, h: 9 } }],
     maps: [hotel()],
+  },
+  {
+    id: 'operaHouse',
+    district: 'uptown',
+    sensors: ['pathAhead', 'atTarget'],
+    goal: 'photoHome',
+    difficulty: 5,
+    quality: 'time',
+    qualityPar: 34,
+    tags: [],
+    intel: [],
+    maps: [['##############', 'W............#', '##.##.###.##.#', '##T##T###T##T#', '##############']],
   },
   // ---- side contracts: no new command, each after a main contract, kept at the end for old saves ----
   {
