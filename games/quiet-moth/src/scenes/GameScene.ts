@@ -51,6 +51,13 @@ const DISTRICT_COLOURS: Record<District, number> = {
   harbour: 0x1b3843,
   underground: 0x2c2c30,
   uptown: 0x3e2232,
+  market: 0x3d3220,
+  campus: 0x213a3a,
+  riverside: 0x1d3446,
+  industry: 0x34302b,
+  museums: 0x382a3e,
+  embassy: 0x2a3424,
+  heights: 0x2b2f4a,
 };
 
 type Spot = { x: number; y: number; w: number; h: number };
@@ -651,7 +658,7 @@ export class GameScene extends Phaser.Scene {
     // Upright, the plan sits over the pay and the intel instead of beside them.
     const stack = this.upright;
     const textW = wide ? Math.floor(w * 0.36) : w - pad * 2;
-    const story = text(x, y, t(`s-${m.id}` as TextKey), s(14), C.ink, { wordWrap: { width: textW } });
+    const story = text(x, y, t((m.story ?? `s-${m.id}`) as TextKey), s(14), C.ink, { wordWrap: { width: textW } });
     y += story.height + s(10);
     if (m.unlock) {
       text(x, y, t('newCommand', { name: t(`op-${m.unlock}` as TextKey) }), s(15), C.accent, { fontStyle: 'bold' });

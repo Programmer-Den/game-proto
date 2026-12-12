@@ -9,10 +9,10 @@ date in the same PR as the change (see the root `AGENTS.md`).
 - **Screens:** one scene, `GameScene`, with `screen` `contracts` or `program`. The contracts screen
   is the **city map**: a world wider than the screen in a container (`world`), scrolled by dragging
   it, the mouse wheel, ◀ ▶ (`map-left`, `map-right`) or the strip at the bottom left (`map-strip`,
-  every district in small with the part on screen framed). The 38 contracts (`MISSIONS` in
-  `game/missions.ts`) lie along it: the 30 main contracts (`MAIN`) as numbered circles on a winding
-  road through the seven `DISTRICTS` (tinted zones), each with a pill naming its new command, and the
-  8 side contracts as diamonds on dashed side roads, in a lane above or below the road
+  every district in small with the part on screen framed). The 136 contracts (`MISSIONS` in
+  `game/missions.ts`) lie along it: the 100 main contracts (`MAIN`) as numbered circles on a winding
+  road through the 14 `DISTRICTS` (tinted zones), each with a pill naming its new command, and the
+  36 side contracts as diamonds on dashed side roads, in a lane above or below the road
   (`layoutNodes`). Locked contracts show a padlock. The map opens scrolled to the picked contract
   (`mapScroll` -1, `centreOn`). The picked one's **briefing** sits in a panel on the right: story,
   new command and its help (or the side contract note), goal, drones and tags, the plan (`drawMap`
@@ -88,6 +88,14 @@ date in the same PR as the change (see the root `AGENTS.md`).
   out of program stays where it is (holding a switch); the flight ends `unfinished` when every drone
   is home or out of program and the goal isn't met, `stuck` when a program loops without spending a
   tick, `time` after `MAX_TICKS` (15 minutes).
+- **Later contracts** (`game/generated.ts`): main contracts 31 to 100 and 28 side contracts, ten main
+  and four side in each of the seven `LATER_DISTRICTS`, are built from seeded families (`MAIN_FAMILIES`:
+  cams, follow, lasers, fork, energy, markMaze, doors, boxes, team, mixed; `SIDE_FAMILIES`: long,
+  dark, stretch, over), each with its map and its solution (`MADE`, `MADE_SOLUTIONS`), getting
+  harder along the road. They bring no new command. Their story is the family's (`Mission.story`,
+  `story-<family>`), their name `m-<id>` from `NAMES`, and their time or battery goal is measured
+  from the solution when first asked for (`measuredGoal`). Change a family's maker and its solver
+  together; `missions.spec` flies every one.
 - **Missions** (`game/missions.ts`): each has a `district` (a side contract its main contract's)
   and `maps`, one map or several (all must be flown by one program); `maze(w, h, seed, loops,
   target)`, `ell` (bending south, or north), `stairs`, `room`, `hotel` and `corridor(moves, marks)`
@@ -178,7 +186,7 @@ locked contract, an empty launch or a block refused `refuse`.
   contract's `district`, no `unlock`, and its solution and texts as below; the city map places it.
 - **A new contract:** add it to `MISSIONS` where it goes on the road (at most one `unlock`, the
   sensors it needs), its
-  solution to `SOLUTIONS`, and `m-<id>` and `s-<id>` texts. Run `npx playwright test missions.spec
+  solution to `SOLUTIONS`, and `m-<id>` and `s-<id>` texts (a made one only `m-<id>`). Run `npx playwright test missions.spec
   --project=quiet-moth` and set `qualityPar` from what it prints (par follows the solution).
 - **A new command:** add it to `Op`, `GROUP` (and `NUMBERED`, `CONTAINERS` or `ASKING` if it
   takes a value), run it in `Sim.nextAction`, give it `op-<op>` and `help-<op>` texts, and unlock it

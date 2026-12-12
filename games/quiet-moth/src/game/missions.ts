@@ -1,5 +1,7 @@
 import { type Op, type Program, type Sensor, programSize } from './program';
 import { SOLUTIONS } from './solutions';
+import { corridor, maze } from './maps';
+import { LATER_DISTRICTS, MADE, MADE_SOLUTIONS, measuredGoal } from './generated';
 import type { Goal, Hazards } from './sim';
 
 /**
@@ -12,7 +14,7 @@ import type { Goal, Hazards } from './sim';
 export type Tag = 'stealth' | 'timing' | 'dark' | 'energy' | 'maze' | 'team';
 export type Quality = 'unseen' | 'battery' | 'time';
 /** The parts of the city map, west to east, each with its own main contracts. */
-export const DISTRICTS = ['suburbs', 'oldTown', 'nightQuarter', 'business', 'harbour', 'underground', 'uptown'] as const;
+export const DISTRICTS = ['suburbs', 'oldTown', 'nightQuarter', 'business', 'harbour', 'underground', 'uptown', ...LATER_DISTRICTS] as const;
 export type District = (typeof DISTRICTS)[number];
 export interface Rect {
   x: number;
@@ -54,45 +56,8 @@ export interface Mission {
   /** Parts of the plan not shown until intel is bought or a drone has flown there. */
   hidden?: Rect[];
   intel: Intel[];
-}
-
-/** A perfect maze `w` by `h` (both odd) from a seed, with `loops` walls knocked out; `W` at the top left. */
-export function maze(w: number, h: number, seed: number, loops = 0, target: [number, number] = [w - 2, h - 2]): string[] {
-  let r = seed;
-  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const g = Array.from({ length: h }, () => Array<string>(w).fill('#'));
-  const stack: [number, number][] = [[1, 1]];
-  g[1][1] = '.';
-  const D = [
-    [1, 0],
-    [0, 1],
-    [-1, 0],
-    [0, -1],
-  ];
-  while (stack.length) {
-    const [x, y] = stack[stack.length - 1];
-    const next = D.map(([dx, dy]) => [x + dx * 2, y + dy * 2, dx, dy]).filter(([nx, ny]) => nx > 0 && ny > 0 && nx < w - 1 && ny < h - 1 && g[ny][nx] === '#');
-    if (!next.length) {
-      stack.pop();
-      continue;
-    }
-    const [nx, ny, dx, dy] = next[Math.floor(rnd() * next.length)];
-    g[y + dy][x + dx] = '.';
-    g[ny][nx] = '.';
-    stack.push([nx, ny]);
-  }
-  for (let i = 0, tries = 0; i < loops && tries < 500; tries++) {
-    const x = 1 + Math.floor(rnd() * (w - 2));
-    const y = 1 + Math.floor(rnd() * (h - 2));
-    if (g[y][x] !== '#') continue;
-    if ((g[y][x - 1] === '.' && g[y][x + 1] === '.' && g[y - 1][x] === '#' && g[y + 1][x] === '#') || (g[y - 1][x] === '.' && g[y + 1][x] === '.' && g[y][x - 1] === '#' && g[y][x + 1] === '#')) {
-      g[y][x] = '.';
-      i++;
-    }
-  }
-  g[1][0] = 'W';
-  g[target[1]][target[0]] = 'T';
-  return g.map((row) => row.join(''));
+  /** The text key of its story, for a made contract (`generated.ts`); otherwise `s-<id>`. */
+  story?: string;
 }
 
 /** An L of corridors: `a` tiles east from the window, then `b` south (or north) to the target. */
@@ -145,33 +110,6 @@ function room(w: number, h: number, tx: number, ty: number): string[] {
   const rows = Array.from({ length: h + 2 }, (_, y) => (y === 0 || y === h + 1 ? '#'.repeat(w + 2) : '#' + '.'.repeat(w) + '#').split(''));
   rows[1][0] = 'W';
   rows[ty][tx] = 'T';
-  return rows.map((r) => r.join(''));
-}
-
-const STEP: Record<string, [number, number]> = { E: [1, 0], S: [0, 1], W: [-1, 0], N: [0, -1] };
-
-/**
- * A corridor in from a window on the west wall along `moves` (`'E4 S2 E3'`: 4 tiles east, 2 south,
- * 3 east), the target at its end. `marks` puts other tiles on the way: `{ 6: 'L' }` makes the 6th
- * tile flown a laser. The same moves make its solution (`route` in `solutions.ts`).
- */
-export function corridor(moves: string, marks: Record<number, string> = {}): string[] {
-  const cells: [number, number, string][] = [[0, 0, 'W']];
-  let x = 0;
-  let y = 0;
-  for (const m of moves.trim().split(/\s+/)) {
-    const [dx, dy] = STEP[m[0]];
-    for (let k = 0; k < Number(m.slice(1)); k++) {
-      x += dx;
-      y += dy;
-      cells.push([x, y, marks[cells.length] ?? '.']);
-    }
-  }
-  cells[cells.length - 1][2] = 'T';
-  const ys = cells.map((c) => c[1]);
-  const top = Math.min(...ys) - 1;
-  const rows = Array.from({ length: Math.max(...ys) - top + 2 }, () => Array<string>(Math.max(...cells.map((c) => c[0])) + 2).fill('#'));
-  for (const [cx, cy, c] of cells) rows[cy - top][cx] = c;
   return rows.map((r) => r.join(''));
 }
 
@@ -766,8 +704,16 @@ const CONTRACTS: readonly Omit<Mission, 'par'>[] = [
 /** Par is always the expected solution's blocks plus this many. */
 export const PAR_ROOM = 2;
 /** The expected solution of a mission, one program per drone (`game/solutions.ts`). */
-export const solutionOf = (m: { id: string }): Program[] => SOLUTIONS[m.id] ?? [];
-export const MISSIONS: readonly Mission[] = CONTRACTS.map((m) => ({ ...m, par: solutionOf(m).reduce((n, p) => n + programSize(p), 0) + PAR_ROOM }));
+export const solutionOf = (m: { id: string }): Program[] => SOLUTIONS[m.id] ?? MADE_SOLUTIONS[m.id] ?? [];
+
+/** The made contracts, their time or battery goal measured from their solution when first asked for. */
+const MADE_CONTRACTS = MADE.map(({ contract, solution }) => {
+  if (contract.quality === 'unseen') return contract;
+  let goal: number | undefined;
+  return Object.defineProperty(contract, 'qualityPar', { get: () => (goal ??= measuredGoal(contract, solution)), enumerable: true });
+});
+
+export const MISSIONS: readonly Mission[] = [...CONTRACTS, ...MADE_CONTRACTS].map((m) => Object.assign(m, { par: solutionOf(m).reduce((n, p) => n + programSize(p), 0) + PAR_ROOM }));
 
 export const MISSION_COUNT = MISSIONS.length;
 

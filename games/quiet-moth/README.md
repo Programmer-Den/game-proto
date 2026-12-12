@@ -2,17 +2,19 @@
 
 A block-coding stealth puzzle. You run a quiet recon agency: for each contract you build a small
 drone's program from blocks, then launch it through a house at night to photograph its target and
-fly home unseen. Thirty-eight contracts across a city map teach the drone to time cameras and lasers, fly
+fly home unseen. 136 contracts across a city map teach the drone to time cameras and lasers, fly
 in the dark, find chargers on a low battery, explore mazes with markers and work in teams of up to
-four drones: twenty-two along the main road, each bringing at most one new command, and eight side
-contracts that bring none and practise what you know.
+four drones: a hundred along the main road, the first thirty each bringing at most one new command
+and the rest testing what you know, and 36 side contracts that bring none.
 
 ![A team of two drones at the harbour: one cuts the camera's power, the other waits for the signal](docs/screenshots/team.webp)
 
+![The last stretch of the road: the Heights, with the hundredth contract and its side contracts](docs/screenshots/later-contracts.webp)
+
 ## How to play
 
-- **The city map:** the contracts lie along a road through seven districts, from the Suburbs to
-  Uptown. Drag or scroll the map to look round; the strip at the bottom left shows the whole city,
+- **The city map:** the contracts lie along a road through fourteen districts, from the Suburbs to
+  the Heights. Drag or scroll the map to look round; the strip at the bottom left shows the whole city,
   and ◀ ▶ jump along it. Each contract done on the road opens the next, and the diamonds that branch
   off it are side contracts, opened by the contract they hang off. Tap a contract to read its
   briefing: the story, the new command and what it does, the goal, the pay and the intel.
@@ -68,7 +70,10 @@ marker, fly over, take lift and run routine. Every command is open by the 30th c
 road. The Greenhouse, the Harbour Villa and eight practice contracts (the Bakery, the Corner Shops,
 the Tram Depot, the Cinema, the Bottling Plant, the Sewers, the Observatory and the Opera House)
 bring none and use what you know, and so do the side contracts: the Hedge Maze, the Lighthouse, the Art Gallery,
-the Farmhouses, the Wine Cellar, the Laser Vault, the Print Shop and the Canal Ducts.
+the Farmhouses, the Wine Cellar, the Laser Vault, the Print Shop and the Canal Ducts. Contracts 31
+to 100 and their side contracts, through the Market Quarter, the University, the Riverside, the Industrial Park,
+the Museum Mile, Embassy Row and the Heights, mix it all: camera corridors, mazes, lasers and
+doors, low batteries, boxes for a routine and teams.
 
 - **Darkness:** the path sensors see nothing until the lamp is on, and the plan shows only what you
   bought or flew past.
@@ -87,7 +92,8 @@ the Farmhouses, the Wine Cellar, the Laser Vault, the Print Shop and the Canal D
 - `src/game/program.ts` is the block language; `src/game/editor.ts` the program's rows and where a
   new block goes; `src/game/sim.ts` runs the drones' programs tick by tick on a map with its
   hazards; `src/game/missions.ts` holds the contracts, their pay and stars; `src/game/solutions.ts`
-  a program that solves each one; `src/game/save.ts` keeps the progress.
+  a program that solves each one; `src/game/generated.ts` builds contracts 31 to 100 and their side
+  contracts with their solutions, from the mazes and corridors in `src/game/maps.ts`; `src/game/save.ts` keeps the progress.
 - `src/scenes/GameScene.ts` draws the city map, the briefing, the program editor (with drag and
   drop, and the phone layout) and the flight;
   `src/scenes/art.ts` paints the map, its hazards and the drones.
