@@ -715,10 +715,6 @@ const MADE_CONTRACTS = MADE.map(({ contract, solution }) => {
 
 export const MISSIONS: readonly Mission[] = [...CONTRACTS, ...MADE_CONTRACTS].map((m) => Object.assign(m, { par: solutionOf(m).reduce((n, p) => n + programSize(p), 0) + PAR_ROOM }));
 
-export const MISSION_COUNT = MISSIONS.length;
-
-/** Whether a contract is a side contract, off the main road. */
-export const isSide = (m: Mission) => !!m.after;
 /** The main contracts' indexes in their order along the road. */
 export const MAIN = MISSIONS.flatMap((m, i) => (m.after ? [] : [i]));
 /** The side contracts branching off each main contract, by its index. */

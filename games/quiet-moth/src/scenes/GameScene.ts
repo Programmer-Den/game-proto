@@ -27,7 +27,7 @@ import {
   type Mission,
   type Outcome,
 } from '../game/missions';
-import { type Program, ASKING, PATH_SENSORS, cloneProgram, emptyProgram, GROUP, NUMBERED, programSize, type Op, type Sensor } from '../game/program';
+import { type Program, ASKING, PATH_SENSORS, cloneProgram, emptyProgram, GROUP, MAX_BLOCKS, NUMBERED, programSize, type Op, type Sensor } from '../game/program';
 import { MAX_TICKS, Sim, TICK_MS, TICKS_PER_SECOND, type SimEvent } from '../game/sim';
 import { depthAfter, insert, move, remove, rows, type Row } from '../game/editor';
 import { isOpen, loadProgress, saveProgress, starCount, STAR_BLOCKS, STAR_DONE, STAR_QUALITY, type Progress } from '../game/save';
@@ -71,6 +71,8 @@ interface Flight {
   acc: number;
   outcomes: Outcome[];
   done: boolean;
+  /** Milliseconds until the next map starts, once this one is flown; counted in `update`, since a redraw clears the scene's timers. */
+  nextIn?: number;
 }
 
 interface ResultBox {
@@ -1268,7 +1270,10 @@ export class GameScene extends Phaser.Scene {
     if (this.flight) return ui('refuse');
     this.helpOp = op;
     const list = this.list();
-    if (this.programs.reduce((n, p) => n + programSize(p), 0) >= 200) return ui('refuse');
+    if (this.programs.reduce((n, p) => n + programSize(p), 0) >= MAX_BLOCKS) {
+      ui('refuse');
+      return this.layout();
+    }
     this.selected = insert(list, this.selected, op, this.m.sensors);
     SFX('place');
     this.changed();
@@ -1289,9 +1294,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private scrollBy(n: number) {
-    this.scroll = Math.max(0, this.scroll + n);
-    const all = rows(this.list()).length;
-    this.selected = Math.max(this.scroll, Math.min(this.selected, all - 1));
+    const fit = Math.round(this.listBox.h / this.listBox.rowH);
+    this.scroll = Phaser.Math.Clamp(this.scroll + n, 0, Math.max(0, rows(this.list()).length - fit));
+    // Keep the selection on screen so the layout doesn't scroll back to it.
+    this.selected = Phaser.Math.Clamp(this.selected, this.scroll, this.scroll + fit - 1);
     this.layout();
   }
 
@@ -1405,7 +1411,9 @@ export class GameScene extends Phaser.Scene {
   update(time: number, delta: number) {
     this.autoScroll(time);
     const f = this.flight;
-    if (this.screen !== 'program' || !f || f.done) return;
+    if (this.screen !== 'program' || !f) return;
+    if (f.nextIn !== undefined && (f.nextIn -= delta) <= 0) return this.startVariant(f.variant + 1, f.outcomes);
+    if (f.done) return;
     f.acc += Math.min(delta, 250) * this.speed;
     let steps = 0;
     while (f.acc >= TICK_MS && !f.sim.result && steps++ < 16) {
@@ -1488,7 +1496,8 @@ export class GameScene extends Phaser.Scene {
     };
     const outcomes = [...f.outcomes, outcome];
     if (f.variant + 1 < m.maps.length) {
-      this.time.delayedCall(700, () => this.startVariant(f.variant + 1, outcomes));
+      f.outcomes = outcomes;
+      f.nextIn = 700;
       return;
     }
     // Every map flown: the worst of each measure counts.
