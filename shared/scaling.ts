@@ -27,8 +27,8 @@ import { settings } from './settings';
  * - Art painted into canvases stays as sharp as its canvas; paint it `renderScale` times bigger to
  *   keep it crisp (see `sharpRes`).
  * - On a phone held the wrong way for the game, the whole page is turned a quarter round so the
- *   game fills the screen and the player just turns the phone; taps are turned back before Phaser
- *   reads them, so the game reads pointers as usual. With the hub's Phone held the wrong way set to
+ *   game fills the screen and the player just turns the phone; Phaser turns taps back by
+ *   the page's CSS transform, so the game reads pointers as usual. With the hub's Phone held the wrong way set to
  *   Ask me to turn it, a hint to turn the phone covers the paused game instead.
  *
  * With `setupScaling(game, { fill: true })` the view also takes the screen's shape instead of
@@ -267,7 +267,7 @@ function turnWhenHeldWrong(game: Phaser.Game, wide: boolean) {
   let turnedPage = false;
 
   // Turned, the boxes the browser reports on screen have their sides swapped, so Phaser sizes the
-  // game from its parent's own size, and turns each tap back into the page's own direction.
+  // game from its parent's own size. It turns taps back itself, by the page's CSS transform.
   const scale = game.scale;
   const parentBounds = scale.getParentBounds.bind(scale);
   scale.getParentBounds = () => {
@@ -290,18 +290,6 @@ function turnWhenHeldWrong(game: Phaser.Game, wide: boolean) {
     } finally {
       delete (canvas as { getBoundingClientRect?: unknown }).getBoundingClientRect;
     }
-  };
-  const input = game.input;
-  const transformPointer = input.transformPointer.bind(input);
-  input.transformPointer = (pointer, pageX, pageY, wasMove) => {
-    if (turnedPage) {
-      // How far across and down the game the tap is, then the page point Phaser reads as that.
-      const b = scale.canvasBounds;
-      const across = angle > 0 ? (pageY - b.top) / b.height : (b.bottom - pageY) / b.height;
-      const down = angle > 0 ? (b.right - pageX) / b.width : (pageX - b.left) / b.width;
-      [pageX, pageY] = [b.left + across * b.width, b.top + down * b.height];
-    }
-    transformPointer(pointer, pageX, pageY, wasMove);
   };
 
   const update = () => {
