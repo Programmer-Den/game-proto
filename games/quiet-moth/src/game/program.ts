@@ -1,10 +1,10 @@
 /**
  * The block language: the commands a drone's program is built from, the sensors its `wait until`,
  * `if`, `if / else` and `while` blocks ask about, and helpers to count, copy and walk a program.
- * The editor (`scenes/editor.ts`) builds programs; the sim (`game/sim.ts`) runs them.
+ * The editor (`game/editor.ts`) builds programs; the sim (`game/sim.ts`) runs them.
  */
 
-/** A command block. Each unlocks with a mission (`UNLOCK_ORDER`), at most one a mission. */
+/** A command block. Each unlocks with a mission (`Mission.unlock`), at most one a mission. */
 export type Op =
   | 'fly'
   | 'turn'
@@ -154,11 +154,14 @@ const SENSORS = new Set<string>([
 /** The sensors older saves held, which are a path sensor with `unmarked` now. */
 const OLD_UNMARKED: Record<string, Sensor> = { unmarkedAhead: 'pathAhead', unmarkedLeft: 'pathLeft', unmarkedRight: 'pathRight' };
 
-/** Reads a saved list of blocks, dropping anything that isn't one; at most `depth` deep. */
+/** The most blocks a contract's programs may hold in all, so also the deepest they can nest. */
+export const MAX_BLOCKS = 200;
+
+/** Reads a saved list of blocks, dropping anything that isn't one. */
 export function readBlocks(raw: unknown, depth = 0): Block[] {
-  if (!Array.isArray(raw) || depth > 8) return [];
+  if (!Array.isArray(raw) || depth > MAX_BLOCKS) return [];
   const out: Block[] = [];
-  for (const r of raw.slice(0, 200)) {
+  for (const r of raw.slice(0, MAX_BLOCKS)) {
     if (!r || typeof r !== 'object' || !OPS.has((r as Block).op)) continue;
     const s = r as Block;
     const b: Block = { op: s.op };

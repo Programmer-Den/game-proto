@@ -50,3 +50,9 @@ test('reads the old unmarked sensors as a path sensor with unmarked ticked', () 
 test('reads an old fly with a tile count as a repeat round one fly', () => {
   expect(readBlocks([{ op: 'fly', n: 4 }, { op: 'fast', n: 1 }])).toEqual([{ op: 'repeat', n: 4, body: [{ op: 'fly' }] }, { op: 'fast' }]);
 });
+
+test('keeps blocks nested as deep as the editor allows', () => {
+  const list: Block[] = [];
+  for (let at = 0; at < 20; at++) insert(list, at, 'repeat', []);
+  expect(readBlocks(JSON.parse(JSON.stringify(list)))).toEqual(list);
+});

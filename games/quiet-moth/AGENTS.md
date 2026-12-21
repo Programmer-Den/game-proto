@@ -70,7 +70,7 @@ date in the same PR as the change (see the root `AGENTS.md`).
   a container's header puts the block first inside it, `else` first in its alt list, `end` after the
   container. `remove` takes out a block (a container with all inside it). Chips on a row cycle its
   values or tick a box; the sensor chip opens a list of the contract's sensors under it (`pick`,
-  `drawSensorPick`, closed by a tap anywhere else). Chips that don't fit a row are squeezed. A program holds at most 200 blocks.
+  `drawSensorPick`, closed by a tap anywhere else). Chips that don't fit a row are squeezed. A contract's programs hold at most 200 blocks in all (`MAX_BLOCKS`).
 - **Sim** (`game/sim.ts`): ticks of 250 ms (`TICK_MS`); a tile takes 2 ticks (1 with fly fast),
   a turn 1, a photo 2, a lift 2. Tiles: `#` wall, `.` floor, `W` window (drones start at the
   windows in reading order and `home` flies to the nearest), `T` target, `K` camera (a cone that
@@ -135,7 +135,8 @@ date in the same PR as the change (see the root `AGENTS.md`).
   (`drag`, with scene-level `pointermove` and `pointerup`), so a redraw during a drag keeps it. In flight, `update` gathers game time × speed into ticks,
   calls `sim.step()`, plays the sim's `events` (`onEvent`) and redraws only the map graphics
   (`drawMapNow`) with the drones between tiles.
-- `endVariant` runs the next map after 700 ms, or pays out (`payOut`) once every map is flown;
+- `endVariant` runs the next map after 700 ms (`Flight.nextIn`, counted in `update`, as a redraw
+  clears the scene's timers), or pays out (`payOut`) once every map is flown;
   a failure shows the result box at once.
 - Buttons are `button(id, ...)`, recorded in `buttons[id]` (middle and size in view pixels); a
   button with `press` starts a drag instead of tapping on press. The city map's `mission-<i>`
@@ -170,7 +171,9 @@ the Laser Library, the Toy Factory, the Server Cellar, the Air Ducts, the Clock 
 Ducts, and without waiting or charging on the Art Gallery, the Laser Vault and the Print Shop. It
 also checks that side contracts bring no new command and share their main contract's commands and
 district, and that every command is open by the 30th main contract. `e2e/save.spec.ts` (no
-browser) checks the save by id and reading an older one. `e2e/editor.spec.ts` (no browser) checks `move`, `depthAfter` and reading old saves (unmarked sensors, fly with a tile count).
+browser) checks the save by id and reading an older one. `e2e/editor.spec.ts` (no browser) checks `move`, `depthAfter` and reading saves (deep nesting, older unmarked sensors, fly with a tile count).
+`e2e/program.spec.ts` checks in the browser that a redraw between two maps keeps the flight going, that
+▲ scrolls up from the last row and that a block refused at the limit leaves nothing behind.
 
 ## Sound
 
