@@ -68,5 +68,3 @@ export const EVENTS: Record<EventId, GameEvent> = {
     amounts: [RELIQUARY_MAX_HP, RELIQUARY_COST],
   },
 };
-
-export const EVENT_IDS = Object.keys(EVENTS) as EventId[];

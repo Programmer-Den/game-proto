@@ -158,7 +158,7 @@ also picks the squad leader whose active the run brings. Kills fill a lasting zo
   `OPERATION_KINDS`, `OPERATION_BONUS`, `MEDALS`, `medalOf`, `TOWNS`, `isTown`, `townOpen`,
   `nextTown`, `nextTowns`, `ESCORTS`, `BUS`, `busBite`, `openLaneX`, `LEADERS`, `LEADER_KINDS`,
   `LEADER`, `LEADER_MAX`, `leaderLevel`, `nextLevelXp`, `leaderCooldown`, `AIRSTRIKE`, `PATCH`,
-  `FLARE`, `CODEX`, `CODEX_KINDS`, `EMPTY_CODEX`, `codexFull`, `KIND_NAMES`, `Codex`, `SIDEARM`,
+  `FLARE`, `CODEX`, `CODEX_KINDS`, `codexFull`, `KIND_NAMES`, `Codex`, `SIDEARM`,
   `Sidearm`, `Weapon`, `WEAPON_LABELS`, `DARES`, `DARE_KINDS`, `DareKind`, `DARE`, `dareOffer`,
   `LAST_STAND`, `DAILY`, `dailyScore`, `dailyAdapt`, `LOYALTY`, `Veteran`, `CALL_SIGNS`,
   `callSign`, `rankMult`, `promote`, `ADAPTS`, `ADAPT`, `ADAPT_KINDS`, `adaptTo`,

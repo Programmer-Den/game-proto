@@ -328,7 +328,7 @@ seconds without a tap.
   English (none so far, so it is empty). `t(key, vars)` shows a text in the hub's language;
   `TextKey` types the keys. Every text on screen goes through `t`: the tables in `src/game/`
   (`UPGRADES`, `RELICS`, `SETS`, `ENEMIES`, `TRAITS`, `AIMS`, `GUARDS`, `ROADS`, `OMENS`, `WEATHERS`, `EVENTS`, `BLESSINGS`, `CURSES`, `FORTS`,
-  `LEGACIES`, `HEAT_RULES` and `HEAT_UNLOCKED`) hold `TextKey`s for their names and texts, never
+  `LEGACIES`, `HEAT_UNLOCKED`) hold `TextKey`s for their names and texts, never
   the text itself, and the scene and `src/ui/` look them up with `t`. Game logic compares ids only.
   German joins a number and its unit (`25 %`, `3 s`) with a no-break space so wrapping never
   splits them.
@@ -376,8 +376,8 @@ seconds without a tap.
     fog numbers, `rollWeather`, `weatherEffects`. `march.ts`: `MARCH_STARTS`, `canMarch`,
     `marchCoins`. `legacy.ts`: `LegacyId`, `LEGACIES`, `LEGACY_IDS`, `Legacy`, `freshLegacy`,
     `QUICK_RAIN`, `canKeep`. `heat.ts`: `WIN_WAVE`,
-    `MAX_HEAT`, `HEAT_RULES` and `HEAT_UNLOCKED` (text keys: each heat's rule, and the victory
-    panel's line when it unlocks) and `heatRules`. `aim.ts`: `AimMode`, `AIM_MODES`, `AIMS`,
+    `MAX_HEAT`, `HEAT_UNLOCKED` (text keys: the victory
+    panel's line when each heat unlocks) and `heatRules`. `aim.ts`: `AimMode`, `AIM_MODES`, `AIMS`,
     `nextAim`, `sortTargets`.
   - `enemies.ts`: the `ENEMIES` table of wave 1 stats per `EnemyKind` (with `coins` and the
     `flying`, `shield` and `healer` flags), the three bosses included.
@@ -393,12 +393,12 @@ seconds without a tap.
     `engineUpgradeCost`, `Engine`, `ENGINE_SPOT`, `engineRank`, `engineStats`, `nextEngineAim`.
     `endless.ts`: `ENDLESS_GROWTH`, `ENDLESS_ELITES`, `endlessWaves`, `endlessRules`.
     `daily.ts`: `DAILY_GAME`, `DAILY_RELICS`, `DailyPlan`, `dailyPlan`, `planned`.
-  - `relics.ts`: the `RELICS` table, `RelicId`, `RELIC_IDS`, `SETS`, `SetId`, `SET_IDS`,
+  - `relics.ts`: the `RELICS` table, `RelicId`, `RELIC_IDS`, `SETS`, `SetId`,
     `setRelics` and `setComplete`.
   - `guards.ts`: the `GUARDS` table, `GuardKind`, `GUARD_KINDS`, `MAX_GUARD_LEVEL`, `trainCost`,
     `guardDamage`, `SPEAR_REACH` and `ARCANE_RADIUS`.
   - `roads.ts`: the `ROADS` table, `RoadId`, `ROAD_IDS` and `roadEffects`.
-  - `waves.ts`: `waveFoes` (with the road's foe count), `foeHp` (scaled by difficulty and road, a boss's by the heat's bars), `hpScale`, `bossBars` (with the heat), `BOSSES`,
+  - `waves.ts`: `waveFoes` (with the road's foe count), `foeHp` (scaled by difficulty and road, a boss's by the heat's bars), `hpScale`, `bossBars` (with the heat),
     `bossOf`, `waveTrack`, `isBossWave`, `spawnInterval` (with the heat), break lengths.
   - `save.ts`: `loadProgress`, `saveProgress`, `clearProgress`, `loadSpeed`, `saveSpeed`,
     `loadFound`, `saveFound`, `loadAim`, `saveAim`, `loadAutoPick`, `saveAutoPick`.
@@ -677,7 +677,7 @@ hero" keeps them.
 Foe and boss stats (coins included) are in `ENEMIES` (`enemies.ts`). Guard costs, rates and
 damage are in `GUARDS` (`guards.ts`); road twists in `roadEffects` (`roads.ts`); set bonuses in
 `stats`. Wave size, health scaling, spawn gaps, boss
-cadence and order (`BOSSES`) and break lengths are in `waves.ts`. Upgrade names, texts, ranks and
+cadence and break lengths are in `waves.ts`, boss order in each frontier's `bosses` (`FRONTIERS`, `frontier.ts`). Upgrade names, texts, ranks and
 prerequisites are in `UPGRADES` (`upgrades.ts`); relic names and texts in `RELICS` (`relics.ts`);
 the numbers of both are in `stats` (`state.ts`). The barricade base (`BASE_BARRICADE_HP`), the
 level curve (`xpToNext`), `streakBonus`, `STREAK_MS`, `RAIN_KILLS`, `rainNeed` and field geometry
@@ -894,7 +894,7 @@ nothing plays for it. The player's own taps play from `GameScene` and the panels
 - **Add a legacy:** add its id to `LegacyId` and `LEGACIES` in `src/game/legacy.ts` (and a field to
   `Legacy`, `freshLegacy`, `canKeep` and `loadProgress`), set it in `retire`, read it where it acts,
   give its card an icon in `LegacyPanel.addCard` and `LEGACY.xs` a spot, and add a README row.
-- **Add a heat rule:** add its text keys to `HEAT_RULES` and `HEAT_UNLOCKED` (with the texts in
+- **Add a heat rule:** add its text key to `HEAT_UNLOCKED` (with the text in
   `src/i18n/`) and a field to `heatRules` in `src/game/heat.ts`,
   raise `MAX_HEAT`, read the field where it acts, and add a row to the README's heat table.
 - **Add a map:** add its id to `FrontierId` and `FRONTIERS` in `src/game/frontier.ts` (its bosses,
@@ -914,8 +914,8 @@ nothing plays for it. The player's own taps play from `GameScene` and the panels
   2. Add its rig to `RIGS` (parts in local units, feet at 0,0, facing left) and bake it in
      `bakeCharacters`.
   3. Add it to `waveFoes`. Keep wave 1 unchanged, or update the test.
-- **Add a boss:** do everything for a foe with `boss: true`, give it a body in `bossRig`, add it to
-  `BOSSES` (which sets the order of the roads) and a mark in `marks` in `bakeIcons`, and add a row
+- **Add a boss:** do everything for a foe with `boss: true`, give it a body in `bossRig`, add it to a
+  frontier's `bosses` in `frontier.ts` (their order is the order of the roads) and a mark in `marks` in `bakeIcons`, and add a row
   to the README's foe table. The track's title and the wave banner name it from `ENEMIES`.
 - **Retune balance:** use the tables listed under Data tables. Anything that changes wave 1 (foe
   xp, foe count, the level curve, the streak bonus or window, or Arrow Rain's charge or damage)

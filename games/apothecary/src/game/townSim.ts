@@ -1,7 +1,7 @@
 import { byDifficulty } from '../../../../shared/settings';
 import { t } from '../i18n';
 import { routeMs } from '../scenes/shopLayout';
-import { DISTRICTS, HAPPY, HAPPY_PULL, HOME_TIERS, MAX_HOMES, START_HOMES, SUPPLY_MS, UNHAPPY, cityPay, createDistricts, districtAsks, growRounds, townIsCity, townName, type DistrictState, type Need } from './districts';
+import { HAPPY, HAPPY_PULL, HOME_TIERS, MAX_HOMES, START_HOMES, SUPPLY_MS, UNHAPPY, cityPay, createDistricts, districtAsks, growRounds, townIsCity, townName, type DistrictState, type Need } from './districts';
 import { FINE, isFine, type PotionId } from './items';
 import { countFinished, type Feedback } from './sim';
 import {
@@ -575,9 +575,6 @@ export function foundNextTown(state: GameState): Feedback | null {
   return [t('townFounded', { town: t(townName(state.town.cities)!) })];
 }
 
-/** The districts open so far, with their defs. */
-export const openDistricts = (state: GameState) => DISTRICTS.map((def, i) => ({ def, d: state.town.districts[i] })).filter(({ d }) => d.open);
-
 /** Whether anything in the town works without the doctor: a worker, a shopkeeper or a pixie route. */
 export const townAutomated = (state: GameState) =>
   SHOP_IDS.some((id) => {
@@ -805,6 +802,3 @@ export function cycleShopSign(state: GameState, id: ShopId, good: GoodId): Feedb
   shop.signs[good] = next;
   return [t(SIGN_SET[next], { potion: goodName(good) })];
 }
-
-/** A good's colour, for bars and crates. */
-export const goodColor = (held: Held) => GOODS[plainGood(held)].color;

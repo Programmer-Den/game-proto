@@ -75,8 +75,7 @@ export const OFFER_SIZE = 3;
 export const MIN_W = 6;
 /** What a new set of three blessings costs, in favor. */
 export const REROLL_COST = 5;
-/** The tier whose stones, and whose balance, earn double favor, on the hill: `GILDED_BELOW` tiers under the crown on every site. */
-export const GILDED_TIER = 10;
+/** Stones and balance on the gilded tier, `GILDED_BELOW` tiers under the crown, earn this many times the favor. */
 export const GILDED_MULT = 2;
 export const GILDED_BELOW = 2;
 /** Finishing this tier crowns the shrine on the hill and wins the run; each site has its own (`SITE_INFO`). */

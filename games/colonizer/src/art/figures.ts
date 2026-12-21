@@ -27,7 +27,6 @@ export const VILLAGER_POSES = { idle: 1, walk: 4, 'carry-wood': 4, 'carry-food':
 export const SOLDIER_POSES = { idle: 1, walk: 4, attack: 3 } as const;
 /** A trade cart, a wagon and a transport only stand and roll (or sail). */
 export const CART_POSES = { idle: 1, walk: 4 } as const;
-export type Pose = keyof typeof VILLAGER_POSES;
 
 type Kind =
   | 'villager' | 'sword' | 'club' | 'spear' | 'bow' | 'longbow' | 'sling' | 'lance' | 'horsespear' | 'horseaxe' | 'cart' | 'ram'

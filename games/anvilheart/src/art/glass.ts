@@ -65,7 +65,6 @@ export const mix = (a: string, b: string, t: number) => {
 };
 /** Lighter towards warm white for k > 0, darker for k < 0. */
 export const lit = (col: string, k: number) => (k >= 0 ? mix(col, '#fffbe8', k) : mix(col, '#05040a', -k));
-export const num = (col: string) => parseInt(col.slice(1), 16);
 
 export const path = (pts: Pt[]) => {
   ctx.beginPath();

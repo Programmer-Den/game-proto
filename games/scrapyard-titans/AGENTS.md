@@ -25,7 +25,7 @@ Implemented today:
   tick, `fullOrigin` in `finishFight`, `topFour` and `champion` in `record`; a new unlock floats
   "New commander" over the board and is listed on the end screen. Watched matches never count.
 - Seasons: each `SetDef` lists six origins; `rosterOf(set)` gives its 34 robots (six per origin,
-  one per class, costs 1 to 5, plus the four Clockwork robots, `CLOCKWORK`, in both seasons).
+  one per class, costs 1 to 5, plus the four Clockwork robots, in both seasons).
   Scrap Rush adds scrap tokens on wins (`SCRAP_TOKENS_PER_PART`), Overcharge gives every robot
   `OVERCHARGE_MANA` at the start of a fight. `UNITS` holds all 46 robots.
 - Clockwork and Bomber: the Clockwork origin (tiers 2/4) winds up once at `WIND_UP_S` into a

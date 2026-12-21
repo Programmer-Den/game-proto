@@ -33,8 +33,6 @@ export const CELL_CAP = 4;
 export const RIPEN_MS = 2500;
 /** How long a forager's trip to the flowers and back takes, before any clover. */
 export const TRIP_MS = 3000;
-/** Each jar of clover honey sells for this many coins, before the market, the comb bonus and the Sunflower Ridge. */
-export const HONEY_PRICE = HONEY.clover.price;
 /** A new hive starts with this many bees, and its brood cells can raise it to `MAX_BEES` per hive. */
 export const START_BEES = 2;
 export const MAX_BEES = 12;

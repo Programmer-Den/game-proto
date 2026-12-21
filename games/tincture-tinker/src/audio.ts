@@ -138,5 +138,3 @@ export const sfx = sounds({
   /** The idle hint: a very soft twinkle. */
   hint: { wave: 'sine', freq: 2637, arp: [0, 5], arpStep: 0.05, length: 0.14, volume: 0.08, gap: 3000 },
 });
-
-export type Sfx = Parameters<typeof sfx>[0];

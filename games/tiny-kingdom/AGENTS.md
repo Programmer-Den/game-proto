@@ -310,7 +310,7 @@ Implemented today:
   that fulfils a decree or starts a new round clears the snapshot, so it cannot be undone, and so
   does a trade. Undo is only offered while `phase` is `'playing'`.
 - Art: a wooden toy set painted on 2D canvases at boot (`src/art/`), in art units twice the view
-  (the approved mockup's scale, `.../next5/tiny-kingdom/style-wooden-toy.png` and its `woodtoy.js`),
+  (the approved mockup's scale, `.../next5/tiny-kingdom/style-wooden-toy.png`),
   baked at `RES` texture pixels per view pixel (the screen's `renderScale`, up to 4 on a 4K
   screen) and shown at view size by `addArt`. Fonts are the system sans stack (`FONT`), weights 700 to 900.
 - The game ends when the pouch is empty, or when no pouch tile has a use (`pouchPlayable`: room
@@ -455,7 +455,7 @@ File map (`src/`):
   view size), `shadow` (canvas shadows turned from art units into canvas pixels), `rrect`, `poly`,
   `circle`, `grain`, `tile` (a painted block), `walnut`, `shadowBlob`, `ball`, the palette `T`, the
   seeded `rnd` / `reseed`, and the painters `peg`, `house`, `tower`, `windmill`, `stripes` and
-  `crown`, ported from the mockup's `woodtoy.js`, plus `manor`, `market`, `harbor`, `lumber`,
+  `crown`, ported from the mockup, plus `manor`, `market`, `harbor`, `lumber`,
   `temple`, `lighthouse` and `orchard` in the same style, and the wonders `cathedral`, `granary` and
   `gardens`, painted around the middle of their 2x2 block.
 - `art/textures.ts`: `bakeTextures` (every texture, listed at the top of the file), `PROP` and

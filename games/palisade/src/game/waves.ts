@@ -12,9 +12,6 @@ export const FIRST_BREAK_MS = 2_000;
 
 export const isBossWave = (wave: number) => wave % BOSS_EVERY === 0;
 
-/** The vale's bosses at the end of each road of ten waves, in turn (the frozen pass has its own, see frontier.ts). */
-export const BOSSES: EnemyKind[] = FRONTIERS.vale.bosses;
-
 /** The boss that closes the road `wave` is on, in the vale or on the frozen pass. */
 export const bossOf = (wave: number, frontier: FrontierId = 'vale') => {
   const bosses = FRONTIERS[frontier].bosses;

@@ -241,7 +241,7 @@ export interface Flight {
 
 /**
  * Where a shell launched from (x, y) at (vx, vy) flies with a sideways push of `ax`, step by step as
- * the live game moves it (`scenes/world.ts` uses `flyStep`). Stops at earth, at one of `bodies`, in
+ * the live game moves it (`game/world.ts` uses `flyStep`). Stops at earth, at one of `bodies`, in
  * the water or after `maxT` seconds. Used for the aim preview and the Burrow AI.
  */
 export function flight(t: Terrain, x: number, y: number, vx: number, vy: number, ax: number, water: number, maxT: number, bodies: { x: number; y: number }[] = [], every = 3, edge = 0): Flight {

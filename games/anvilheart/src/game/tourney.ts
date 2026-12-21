@@ -68,4 +68,3 @@ export const GILDED_PRICE = 0.1;
 export const hasFinish = (banners: number, finish: Finish) => banners >= FINISHES[finish].banners;
 /** The finishes unlocked so far, and the next one still to win. */
 export const finishesOf = (banners: number) => FINISH_IDS.filter((f) => hasFinish(banners, f));
-export const nextFinish = (banners: number) => FINISH_IDS.find((f) => !hasFinish(banners, f)) ?? null;

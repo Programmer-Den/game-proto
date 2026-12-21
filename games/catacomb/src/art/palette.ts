@@ -4,7 +4,6 @@
 export const INK = 0x141018;
 
 export const STONE = { dark: 0x2a2632, mid: 0x403a4a, light: 0x5a5366, shine: 0x7a7288 };
-export const FLOOR = { dark: 0x231e26, mid: 0x332c34, light: 0x463d44 };
 export const WOOD = { dark: 0x3b2416, mid: 0x5c3a21, light: 0x8a5a32, shine: 0xb07d48 };
 export const IRON = { dark: 0x2c2a34, mid: 0x4a4858, light: 0x7a7890, shine: 0xc0bed0 };
 export const GOLD = { dark: 0x8f6a24, mid: 0xc9a040, light: 0xe6c766, shine: 0xf5e3a0 };

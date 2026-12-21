@@ -359,7 +359,7 @@ File map (`src/`):
 - `audio.ts`: `SONG` and the `SFX` table (see Sound).
 - `game/rules.ts`: `SPRINKLER`, `HERO`, `SKILLS`/`SKILL`, `DAILY`, `COLS`, `ROWS`, `TOWERS`/`TOWER` (cost, range, damage and reload by level, air,
   splash, slow, stun, shrink, airOnly), `MAX_LEVEL`, `MASTER`, `tier`, `MASTER_TRICKS`, `harms`, `SELL_BACK`, `upgradeCost`, `SHOT_SPEED`, `FOES`/`FOE` (hp, speed,
-  gold, lives, gap, flies, digs, size), `CHEW_TIME`, `CHEW_GAIN`, `WAVES`, `GATE_WAVES`, `SECOND_GATE`, `BANK_REACH`,
+  gold, lives, gap, flies, digs, size), `CHEW_TIME`, `CHEW_GAIN`, `WAVES`, `GATE_WAVES`, `BANK_REACH`,
   `GROUP_GAP`, `HP_PER_WAVE`, `FINAL_QUEEN`, `startLives`, `START_GOLD`, `hpScale`, `waveReward`,
   `EARLY_BONUS`, `ALWAYS`, `POUCH_PICKS`, `DEFAULT_POUCH`, `attacks`, `ShotKind`, `SPREAD`. A
   `TowerDef` carries the extra numbers of the towers that need them (`chain`/`jump`, `dot`/`dotFor`,

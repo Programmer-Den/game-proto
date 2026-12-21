@@ -44,9 +44,6 @@ export const KIND_COUNTS: Record<Kind, TextKey> = {
   bramble: 'brambleCount',
 };
 
-/** True for a rare ingredient: it never goes into the pantry and the herbalist doesn't sell it. */
-export const isRare = (kind: Kind): kind is RareKind => (RARES as readonly Kind[]).includes(kind);
-
 /**
  * A random ingredient from `pool` (the five everyday ones unless a town adds its rare one), drawn
  * from `rand` (Math.random unless a fixed board is being laid).

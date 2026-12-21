@@ -2,8 +2,6 @@
 // src/game/places.ts, since the rules move moths between them.
 
 export const VIEW = { w: 960, h: 540 };
-/** The bar across the top: night, hearths and coins on the left, dusk in the middle, lanterns lit on the right. */
-export const HUD = { h: 40 };
 /** The dusk bar, which empties as night comes. */
 export const DUSK_BAR = { x: 330, y: 12, w: 300, h: 16 };
 /** The panel shown between nights, with the night's tally and the upgrades. */

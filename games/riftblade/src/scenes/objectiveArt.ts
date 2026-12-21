@@ -4,7 +4,7 @@
  * makes the same textures (and Phaser the same Math.random draws) as before.
  */
 import type Phaser from 'phaser';
-import { ALTAR, BARREL, POWER, isStructure, type Altar, type Barrel, type Enemy, type GameState, type Pickup, type PowerUp } from '../game/state';
+import { ALTAR, BARREL, POWER, type Altar, type Barrel, type Enemy, type GameState, type Pickup, type PowerUp } from '../game/state';
 import { OBJ_MISC } from '../game/objectives';
 import { C, hex } from '../art/glow';
 
@@ -196,9 +196,6 @@ export function objectiveTarget(s: GameState) {
   if (o.ids.length && !s.enemies.some((e) => o.ids.includes(e.id) && e.hp > 0)) return null;
   return { x: o.x, y: o.y };
 }
-
-/** Whether a foe is drawn by `drawStructure` rather than as a sprite. */
-export const drawnAsStructure = (e: Enemy) => isStructure(e.kind);
 
 /** The rift altars' colours: Blood a deep rose, Greed gold. */
 export const ALTAR_COLORS = { blood: 0xff6b8a, greed: 0xffd36b } as const;

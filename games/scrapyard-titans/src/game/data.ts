@@ -123,8 +123,6 @@ export const UNITS: UnitDef[] = [
   u('pendulum', 'pendulum', 4, 'clockwork', 'bomber'),
 ];
 
-/** The Clockwork robots, which every season's shop holds. */
-export const CLOCKWORK = UNITS.filter((d) => d.origin === 'clockwork').map((d) => d.id);
 /** Clockwork robots wind up this many seconds into a fight, then act faster by their trait's value. */
 export const WIND_UP_S = 4;
 

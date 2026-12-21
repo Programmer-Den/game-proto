@@ -25,8 +25,6 @@ export const dark = (c: string, f: number) => mix(c, '#000000', f);
 export const light = (c: string, f: number) => mix(c, '#ffffff', f);
 /** A colour lit by `l` from 0 (in shadow) through 0.5 (as is) to 1 (in full light). */
 export const shade = (c: string, l: number) => (l < 0.5 ? mix(dark(c, 0.42), c, l * 2) : mix(c, light(c, 0.32), (l - 0.5) * 2));
-/** A '#rrggbb' colour as a number, for Phaser. */
-export const hex = (c: string) => parseInt(c.slice(1), 16);
 
 /** A seeded random generator, so the art comes out the same on every load (and never touches Math.random). */
 export function seeded(seed: number) {
@@ -40,15 +38,6 @@ export function seeded(seed: number) {
 export const ngon = (x: number, y: number, rx: number, ry: number, n: number, rot = 0): Pt[] =>
   [...Array(n).keys()].map((i) => [x + Math.cos(rot + (i / n) * Math.PI * 2) * rx, y + Math.sin(rot + (i / n) * Math.PI * 2) * ry]);
 export const rect = (x: number, y: number, w: number, h: number): Pt[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-/** A rectangle with its corners cut off by `c`. */
-export const chamfer = (x: number, y: number, w: number, h: number, c: number): Pt[] => [
-  [x + c, y], [x + w - c, y], [x + w, y + c], [x + w, y + h - c], [x + w - c, y + h], [x + c, y + h], [x, y + h - c], [x, y + c],
-];
-/** A point on the quadratic curve from a over c to b. */
-export const quad = (a: Pt, c: Pt, b: Pt, t: number): Pt => [
-  (1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0],
-  (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1],
-];
 
 function path(ctx: Ctx, pts: Pt[], close = true) {
   ctx.beginPath();

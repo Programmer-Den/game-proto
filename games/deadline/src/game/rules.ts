@@ -538,7 +538,6 @@ export const CODEX: { pages: Record<EnemyKind, number>; bonus: number } = {
   bonus: 1.15,
 };
 export type Codex = Record<EnemyKind, number>;
-export const EMPTY_CODEX = Object.fromEntries(CODEX_KINDS.map((k) => [k, 0])) as Codex;
 export const codexFull = (codex: Codex, kind: EnemyKind) => codex[kind] >= CODEX.pages[kind];
 /** Each kind's name on its codex page and in the scout's flare. */
 export const KIND_NAMES: Record<EnemyKind, TextKey> = {

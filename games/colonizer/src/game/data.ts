@@ -421,7 +421,6 @@ export const DEEDS = [
   { id: 'army', name: 'deedArmy' },
   { id: 'raid', name: 'deedRaid' },
 ] as const satisfies readonly { id: string; name: TextKey }[];
-export type DeedId = (typeof DEEDS)[number]['id'];
 /** Soldiers alive at once for the army deed (the AI raids with as many). */
 export const ARMY_DEED = 14;
 /** What Age III gives: extra damage for every soldier. */
@@ -436,7 +435,6 @@ export const DEEDS4 = [
   { id: 'champion', name: 'deedChampion' },
   { id: 'veteran', name: 'deedVeteran' },
 ] as const satisfies readonly { id: string; name: TextKey }[];
-export type Deed4Id = (typeof DEEDS4)[number]['id'];
 /** The rank a soldier must reach for the veteran deed (rank II, Veteran). */
 export const VETERAN_RANK = 2;
 /** What Age IV gives on top of Age III: more damage for every soldier, and the Wonder. */

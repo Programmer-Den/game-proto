@@ -16,11 +16,6 @@ export function seeded(seed: number): Rand {
   };
 }
 
-/** A fresh seed from `Math.random`. */
-export function newSeed() {
-  return Math.floor(Math.random() * 2 ** 31);
-}
-
 /** The seed of the daily five for a date, from its year, month and day (local time). */
 export function dailySeed(date: Date) {
   return date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();

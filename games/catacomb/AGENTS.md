@@ -252,7 +252,7 @@ File map (all under `src/` unless it starts with `shared/`):
   taps), the painted parchment, icon, name, rules and a gold cost seal (hidden on a curse).
 - `ui/Button.ts`: `makeButton`, a wooden button container.
 - `art/palette.ts`: colour constants.
-- `art/pixelArt.ts`: `bakePixelArt`, `PixelCanvas` (with `toCanvas`) and the `seeded` generator
+- `art/pixelArt.ts`: `PixelCanvas` (with `toCanvas`) and the `seeded` generator
   for art noise.
 - `art/paint.ts`: the painterly pass. `paint(canvas, opts)` repaints a canvas with oval brush dabs,
   biggest brush first, each smaller one only where the painting still differs (`sizes`, `seed`,

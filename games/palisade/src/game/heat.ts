@@ -7,8 +7,7 @@ import type { TextKey } from '../i18n';
 export const WIN_WAVE = 30;
 export const MAX_HEAT = 3;
 
-/** The rule each heat adds, Heat 1 first (keys of `i18n/en.ts`), and the victory panel's line when it unlocks. */
-export const HEAT_RULES: TextKey[] = ['heatRule1', 'heatRule2', 'heatRule3'];
+/** The victory panel's line when each heat unlocks, Heat 1 first (keys of `i18n/en.ts`). */
 export const HEAT_UNLOCKED: TextKey[] = ['wonHeat1', 'wonHeat2', 'wonHeat3'];
 
 /** What a heat changes; Heat 0 changes nothing. */

@@ -64,8 +64,6 @@ export const sfx = sounds({
   boon: { wave: 'square', freq: 1760, arp: [0, 7, 12, 19], arpStep: 0.04, length: 0.25, volume: 0.16 },
 });
 
-export type Sfx = Parameters<typeof sfx>[0];
-
 /** Holds a note for `steps` steps: `held('g4', 4)` is `g4 . . .`. */
 const held = (note: string, steps: number) => [note, ...Array(steps - 1).fill('.')].join(' ');
 

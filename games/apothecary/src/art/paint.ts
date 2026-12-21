@@ -331,23 +331,6 @@ export function paper(c: Ctx, x: number, y: number, w: number, h: number, base =
   }
 }
 
-/** Text painted on a canvas, in the serif, optionally with a halo so it reads on any ground. */
-export function letter(c: Ctx, t: string, x: number, y: number, o: { size?: number; weight?: number; fill?: string; halo?: string | false; align?: CanvasTextAlign } = {}) {
-  c.save();
-  c.font = `${o.weight ?? 700} ${o.size ?? 12}px ${SERIF}`;
-  c.textAlign = o.align ?? 'center';
-  c.textBaseline = 'middle';
-  if (o.halo) {
-    c.lineJoin = 'round';
-    c.lineWidth = 3;
-    c.strokeStyle = o.halo;
-    c.strokeText(t, x, y);
-  }
-  c.fillStyle = o.fill ?? INK;
-  c.fillText(t, x, y);
-  c.restore();
-}
-
 // ---------- shared pieces: items and coins ----------
 
 /** A coin: gold disc with a lighter face and a shaded half, ink rimmed. */

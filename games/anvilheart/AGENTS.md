@@ -348,7 +348,7 @@ File map (`src/`):
 - `game/tourney.ts`: the tourney's numbers (`TOURNEY_*`, `KNIGHTS`, `KNIGHT_MS`, `KNIGHT_LOOK`,
   `PURSE`), `lance`, `tourneyTier`, `field`, `placeOf`, `purse`, `Tourney` with `freshTourney`, and
   the blade finishes (`Finish`, `FINISHES`, `FINISH_IDS`, `BLUED_PAY`, `ETCHED_MASTER`,
-  `GILDED_PRICE`, `hasFinish`, `finishesOf`, `nextFinish`). It imports only `items.ts` and
+  `GILDED_PRICE`, `hasFinish`, `finishesOf`). It imports only `items.ts` and
   `swords.ts`.
 - `game/cart.ts`: `Ore`, `ORE_IDS`, `ORES`, the cart's numbers (`CART_*`, `ORE_MS`, `SILVER_GEMS`,
   `STARMETAL_TIER`), `orePrice`, `Cart` with `freshCart`, and `noOres`.
@@ -363,7 +363,7 @@ File map (`src/`):
 - `game/swords.ts`: the `SWORDS` table (name, plural name for the banner's counts, price per
   tier), `MAX_TIER`, `ORDER_TOP`, `swordOf`.
 - `game/upgrades.ts`: the `UPGRADES` table (name, blurb, price per rank, and `after`: the upgrades
-  that must be maxed first), `UPGRADE_IDS`, `FORGE_UPGRADES` (the three on the forge buttons),
+  that must be maxed first), `FORGE_UPGRADES` (the three on the forge buttons),
   `nextPrice`, `locked`.
 - Every name, blurb and short line in these tables is a `TextKey` of `i18n/en.ts`, which the scene
   shows with `t`; game logic compares ids and tiers, never the texts.

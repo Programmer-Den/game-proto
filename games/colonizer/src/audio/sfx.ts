@@ -63,5 +63,3 @@ export const sfx = sounds({
   /** A dry year or flood warned of, or come: a low roll of thunder. */
   thunder: { wave: 'noise', freq: 260, to: 60, length: 1.2, attack: 0.12, volume: 0.36, gap: 2000 },
 });
-
-export type SfxName = Parameters<typeof sfx>[0];

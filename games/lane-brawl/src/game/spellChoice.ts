@@ -36,14 +36,6 @@ export function loadQuick(): boolean {
   }
 }
 
-export function saveQuick(quick: boolean) {
-  try {
-    localStorage.setItem(QUICK_KEY, quick ? '1' : '0');
-  } catch {
-    // Storage blocked: the pick lasts for this visit only.
-  }
-}
-
 /** The kind of match picked: full, quick, ranked (LB15) or the week's event (LB17). */
 export type MatchMode = 'full' | 'quick' | 'ranked' | 'event';
 export const MODES: MatchMode[] = ['full', 'quick', 'ranked', 'event'];

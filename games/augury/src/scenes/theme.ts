@@ -26,5 +26,3 @@ export const C = {
 
 /** One colour per path or glyph, all easy to tell apart on the dark ground (no red). */
 export const PALETTE = [0xf2cf73, 0x9be7ff, 0xff8fc7, 0xb9a4ff, 0x8fe3b0, 0xffb36b, 0x7fb8ff, 0xe6a4ff] as const;
-
-export const css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;

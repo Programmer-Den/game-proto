@@ -194,7 +194,6 @@ export const DISTRICTS = {
   },
 } as const satisfies Record<string, District>;
 export type DistrictId = keyof typeof DISTRICTS;
-export const DISTRICT_IDS = Object.keys(DISTRICTS) as DistrictId[];
 /** The districts of the first keep, offered at a fifth nightfall (the harbour is sailed to and the monastery climbed to instead). */
 export const MOVE_IDS: readonly DistrictId[] = ['keep', 'docks', 'chapel', 'market'];
 /** The lanterns that guide the harbour's ships in, in the order ships ask for them. */

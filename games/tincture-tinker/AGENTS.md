@@ -120,8 +120,8 @@ bottle green, serif italics), all painted in code on 2D canvases. It shares no c
   `shared/scaling.ts` (the view takes the screen's shape, see Screens), and puts `game` on `window` in dev builds.
 - `src/game/kinds.ts`: `KINDS` (the five everyday ingredients), `RARES` (the towns' rare ones, in
   `TOWNS` order), `ALL_KINDS`, the `Kind`, `BaseKind` and `RareKind` types, `KIND_NAMES` and
-  `KIND_COUNTS` (each kind's name and its count in a sentence, "3 wheat", as `TextKey`s), `isRare`
-  and `randomKind(rand?, pool?)` (from `KINDS` unless a pool is given).
+  `KIND_COUNTS` (each kind's name and its count in a sentence, "3 wheat", as `TextKey`s) and
+  `randomKind(rand?, pool?)` (from `KINDS` unless a pool is given).
 - `src/game/orders.ts`: `PotionId`, `POTION_NAMES` (`TextKey`s, the same as the ids), `Needs`, `Stage`, the `Order` type (with
   `rush`, `forbid`, `jars`, `resin`, `mould`, `stages`, `last`, `second`, `rich`, `exam`, `holes`,
   `town`, `endless`, `daily`, `rare`, `guest`, `weekly`, `vials`), the drop order numbers (`DROP_AT`,

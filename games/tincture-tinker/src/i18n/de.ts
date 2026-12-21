@@ -190,7 +190,6 @@ const de: Translation<typeof en> = {
   townNoNew: { one: 'Kein neuer Stern: am besten bleibt {n} Stern', other: 'Kein neuer Stern: am besten bleiben {n} Sterne' },
   townOpened: 'Der Weg nach {town} ist offen',
   captionMap: 'Jede Stadt zahlt {coins} Münzen für jeden neuen Stern, und ein Stern öffnet die nächste Stadt und ihren Gast',
-  captionTown: 'Das eigene Brett einer Stadt: Felder fallen an ihren grünen Mauern vorbei, und durch sie passt nichts zusammen',
   dailyTitle: 'Tagesauftrag',
   dailyLine: 'Das Brett von heute, aus {town}',
   dailySold: 'Tagesauftrag verkauft!',

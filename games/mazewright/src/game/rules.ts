@@ -256,7 +256,6 @@ export const RUSH = { delay: 16, gap: 3 };
 export const RUSH_KINDS: FoeKind[] = ['beetle', 'ladybird', 'stag', 'moth', 'mole', 'weevil', 'woodlouse', 'snail', 'ember', 'earwig'];
 /** The wave each of a garden's burrows opens on, in its order: the first from the start. */
 export const GATE_WAVES = [1, 6, 10, 13, 15, 17];
-export const SECOND_GATE = GATE_WAVES[1];
 /** A tower on a raised bank reaches this much further. */
 export const BANK_REACH = 1.25;
 /**

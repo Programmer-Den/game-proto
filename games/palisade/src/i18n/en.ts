@@ -195,9 +195,6 @@ const en = {
   retireNote: 'Learn every skill or lift the siege to retire for a legacy',
 
   // Heats
-  heatRule1: 'Foes come on 30% faster',
-  heatRule2: 'Bosses have one more health bar',
-  heatRule3: 'The barricade mends half as much, after a wave and from Mend the Barricade',
   heat: 'Heat {n}',
   heatLocked: 'Heat {n} (locked)',
 

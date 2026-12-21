@@ -616,8 +616,6 @@ export function playPromote(stage: Stage, at: P, side: Side) {
   d.flash(at, RUNE[side]);
 }
 
-export const SCENE_IDS = Object.values(SIGNATURES);
-
 /** A rival sculptor beaten: their favourite statue cracks and breaks the way `how` breaks. */
 export async function playDefeat(stage: Stage, statue: Actor, how: Exclude<Kind, 'k'>) {
   const d = new Director(stage);

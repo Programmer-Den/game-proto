@@ -139,5 +139,3 @@ export const sfx = sounds({
   /** An upgrade, the row, the barrel or a perk bought: a coin blip. */
   buy: { wave: 'square', freq: 660, arp: [0, 7, 12], arpStep: 0.04, length: 0.14, volume: 0.22, gap: 80 },
 });
-
-export type SoundName = Parameters<typeof sfx>[0];

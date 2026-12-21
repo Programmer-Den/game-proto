@@ -83,7 +83,6 @@ export const SKILL_BOOK = {
   /** The top of the first row. */
   top: 92,
 };
-export const BUTTON = { w: 180, h: 40 };
 
 /**
  * The part of the world the view shows. The camera keeps the designed 960x540 in the middle of a

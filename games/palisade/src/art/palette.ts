@@ -10,6 +10,3 @@ export const XP = { fill: 0x3d8fd6, facet: 0x5aa8ea, shine: 0xa8d8ff, back: 0x2c
 /** Health bar colours: green for a foe's bar, and one per boss bar, from the last bar up. */
 export const BAR = { back: 0x1d2129, empty: 0x3a2f28, hp: 0x69d05a, hpShine: 0xa6ef8f, barricade: 0xc88a3a, barricadeShine: 0xe8b260 };
 export const BOSS_BARS = [0xd8433f, 0xf09a3a, 0xe6c766, 0x7ccf5a, 0x5aa0d8, 0x9d90f0];
-
-/** CSS colours for text. */
-export const TEXT = { gold: '#ffcf4a', pale: '#ffe7a0', light: '#e9e4d8', dim: '#c9c3b6', blue: '#9fd3ff', ink: '#141820', orange: '#ff9b3a', green: '#8fdc6a' };

@@ -290,7 +290,6 @@ const de: Translation<typeof en> = {
   season: 'Saison',
   terrainOn: 'Geländefelder: An',
   terrainOff: 'Geländefelder: Aus',
-  terrainKinds: 'Öl, Ladefelder, Stahlplatten und Ofenroste',
   startMatch: 'PARTIE STARTEN',
   lockedCommander: '{name} ({skill}) ist gesperrt',
   topFourUnlock: 'Freischalten: eine Partie unter den ersten vier beenden.',

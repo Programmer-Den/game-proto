@@ -2,19 +2,6 @@ import Phaser from 'phaser';
 
 export type Palette = Record<string, number>;
 
-/**
- * Bakes a character grid ('.' = transparent) into a texture. Each character becomes a
- * `scale` x `scale` block of texture pixels.
- */
-export function bakePixelArt(scene: Phaser.Scene, key: string, rows: string[], palette: Palette, scale = 1, outline?: number) {
-  rows = padRows(rows);
-  const pad = outline === undefined ? 0 : 1;
-  const canvas = new PixelCanvas(rows[0].length + 2 * pad, rows.length + 2 * pad);
-  canvas.grid(pad, pad, rows, palette);
-  if (outline !== undefined) canvas.outline(outline);
-  canvas.bake(scene, key, scale);
-}
-
 /** Pads every row of a character grid with '.' to the width of the widest. */
 export function padRows(rows: string[]) {
   const w = Math.max(...rows.map((r) => r.length));
