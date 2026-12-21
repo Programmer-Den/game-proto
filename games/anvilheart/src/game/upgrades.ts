@@ -28,7 +28,6 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   barrel: { name: 'barrelName', blurb: 'barrelBlurb', prices: [300] },
 };
 
-export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
 /** The upgrades on the buttons under the forge; the row and the barrel are bought where they go. */
 export const FORGE_UPGRADES: UpgradeId[] = ['bellows', 'ore', 'auto'];
 

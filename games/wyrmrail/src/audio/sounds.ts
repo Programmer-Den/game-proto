@@ -61,8 +61,6 @@ export const sfx = sounds({
   beatRival: { wave: 'pulse25', freq: 660, to: 1320, length: 0.12, volume: 0.2, gap: 200 },
 });
 
-export type Sfx = Parameters<typeof sfx>[0];
-
 /** One bar of bass under a chord: root, fifth, root, fifth and third, in quarters and eighths. */
 const walk = (root: string, fifth: string, third: string) => `${root} . . . ${fifth} . . . ${root} . . . ${fifth} . ${third} .`;
 const G = walk('g2', 'd3', 'b2');

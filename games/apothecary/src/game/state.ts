@@ -355,8 +355,6 @@ export const GARDENS: PlantId[] = ['wheat', 'mandrake', 'wheat', 'mandrake', 'ni
 export const GARDEN_LINE = [1, 1, 2, 2, 1, 2];
 /** Which run of its line's garden belt each garden's goods get on: the main run, or a feeder. */
 export const GARDEN_RUN = [0, 1, 0, 1, 2, 2];
-/** The gardens of each line, in the order of the belt's runs. */
-export const LINE_GARDENS = (line: number) => GARDENS.map((_, g) => g).filter((g) => GARDEN_LINE[g] === line);
 /** What a garden is called while it grows each plant. */
 export const GARDEN_NAMES: Record<PlantId, TextKey> = { wheat: 'wheatField', mandrake: 'mandrakePatch', nightshade: 'shadeGarden' };
 /** A garden's name inside a sentence, lower case in English. */

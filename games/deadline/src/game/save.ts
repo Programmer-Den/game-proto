@@ -18,7 +18,6 @@ export const CODEX_KEY = 'deadline-codex';
 
 /** The two looks the game can be drawn in: a pulp horror comic, or a night-vision camera feed. */
 export type ArtStyle = 'comic' | 'nv';
-export const ART_STYLES: readonly ArtStyle[] = ['comic', 'nv'];
 
 /** The highest wave any run has reached, or 0 when none is saved (or it was broken). */
 export function loadBest() {

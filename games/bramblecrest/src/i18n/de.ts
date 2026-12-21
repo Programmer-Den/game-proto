@@ -299,7 +299,6 @@ const de: Translation<typeof en> = {
   gotCharm: 'Du hast einen Mondanhänger! Nach einem Treffer kann dir länger nichts schaden.',
 
   // The moonstone page
-  stonesTitle: 'Mondsteine',
   journalTitle: 'Tagebuch',
   requestsTitle: 'Bitten',
   requestsNone: 'Noch hat dich niemand um etwas gebeten.',

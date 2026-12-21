@@ -394,7 +394,7 @@ File map (`src/`):
   Serif / serif).
 - `game/places.ts`: `JAR`, `JARS` (the gate's jar and the second one), `DISTRICTS` (each district's `spots` in view pixels, in the order
   nights add them, with names, its `chains` and `rule`; the district's and spots' names and the
-  rule's blurb are `TextKey`s, while a chain's `name` is a label for code readers, never shown), `DISTRICT_IDS`, `MOVE_IDS` (the move panel's four, without the harbour and the monastery), `SHIP_GUIDES`, `BELL_TOWERS`, `LANTERN_SPOTS` (the keep's) and `mothRest` (30 px apart on a jar's rim).
+  rule's blurb are `TextKey`s, while a chain's `name` is a label for code readers, never shown), `MOVE_IDS` (the move panel's four, without the harbour and the monastery), `SHIP_GUIDES`, `BELL_TOWERS`, `LANTERN_SPOTS` (the keep's) and `mothRest` (30 px apart on a jar's rim).
 - `game/state.ts`: `GameState`, `Lantern`, `Moth`, `Bat`, `Gust`, `GameEvent`, `Order`,
   `OrderGoal`, `NightReport`, `NightKind`, the balance constants, `MOTH_KINDS`, `KIND_ORDER`,
   `FIREFLY_LANTERNS`, `QUEUE_MAX`, `GUST_WARN_MS`, `gustsFor`, `NIGHT_KINDS`, `drawKind`,

@@ -159,7 +159,7 @@ study, shade gardens and a mirrored second production line.
   `WAGON_DAY`, `WAGON_EVERY`, `WAGON_CRATE`, `WAGON_PREMIUM`, `WAGON_MS`, `WAGON_ARRIVES`,
   `isWagonDay`, `wagonFor`, `wagonHere`), the herb market (`HerbId`, `HERBS`, `HERB_PRICE`,
   `herbBuyPrice`, `herbSellPrice`, `marketOpen`) and replanting (`GARDEN_RUN`,
-  `LINE_GARDENS`, `GARDEN_NAMES`, `gardenPlant`, `plantChoices`). `items.ts` also holds the
+  `GARDEN_NAMES`, `gardenPlant`, `plantChoices`). `items.ts` also holds the
   Panacea (`PANACEA`, `PANACEA_RECIPE`, `BrewOut`: what a brew can be, a potion or the Panacea).
 - `src/game/sim.ts`: the rules, free of Phaser. `tick` advances the world; marker actions
   (`dropAtRefiner`, `pickUpFromCauldron`, `stockShelf`, `collectTill`, `payUpgrade`,
@@ -196,7 +196,7 @@ study, shade gardens and a mirrored second production line.
 - `src/game/night.ts`: night customers (AP21), free of Phaser: `Night` (the `state.night` record:
   `open`, the night sign; `left`, ms of the night under way, 0 by day; `nights` kept open; `came`
   and `next` for tonight's folk; `folk`; `nextId`; `served`) and `createNight`, `NightFolk` (`kind`
-  of `FOLK_KINDS`, `want` a potion or a `MixId`, `pays` herbs or a seal, `walk` ms still to walk
+  a `FolkKind`, `want` a potion or a `MixId`, `pays` herbs or a seal, `walk` ms still to walk
   in, `patience`), the numbers (`NIGHT_MS` 90s, `FIRST_FOLK_MS`, `FOLK_GAP_MS`, `FOLK_PER_NIGHT` 4,
   `FOLK_WALK_MS`, `FOLK_PATIENCE`, `SAILOR_EVERY` 3, `WITCH_HERBS`, `FOLK_REPUTATION`,
   `NIGHT_POTIONS`), `nightOpen` (`alchemyOpen`), `isNight`, `folkIn`, `hasWant`, and `toggleNight`,

@@ -290,7 +290,6 @@ const en = {
   season: 'Season',
   terrainOn: 'Terrain tiles: On',
   terrainOff: 'Terrain tiles: Off',
-  terrainKinds: 'Oil, charge pads, steel plates and furnace grates',
   startMatch: 'START MATCH',
   lockedCommander: '{name} ({skill}) is locked',
   topFourUnlock: 'Unlock: finish a match in the top four.',

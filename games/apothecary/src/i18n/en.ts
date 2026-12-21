@@ -342,7 +342,6 @@ const en = {
   appleAle: 'Apple ale',
   gardenLocked: 'Learn a recipe at the study to plant it',
   castleCount: { one: '{n} castle', other: '{n} castles' },
-  townCity: 'Every district is full of castles: the town is a city!',
   // Next towns, royal requests and master craftsmen
   townCityNext: 'The town is a city! Tap here to found {town} down the road',
   townFounded: '{town} founded: a town seal more',

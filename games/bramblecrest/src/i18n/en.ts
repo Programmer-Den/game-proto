@@ -299,7 +299,6 @@ const en = {
   gotCharm: 'You got a moon charm! After a hit, nothing can hurt you for longer.',
 
   // The journal page
-  stonesTitle: 'Moonstones',
   journalTitle: 'Journal',
   requestsTitle: 'Requests',
   requestsNone: 'Nobody has asked you for anything yet.',

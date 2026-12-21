@@ -497,7 +497,7 @@ Implemented today:
   closed lanes' tower and inhibitor spots don't stand in the way. `spawnWave` sends minions only
   down `s.lanes`, and `spawnMercs` takes the nearest open lane (`laneNear(p, lanes)`). On the pick
   screen `MODE_PICK` switches it (`hoverMode` shows what each means), kept under the save key
-  `lane-brawl-quick` (`loadQuick`, `saveQuick` in `game/spellChoice.ts`); the two hint lines share
+  `lane-brawl-mode` (`loadMode`, `saveMode` in `game/spellChoice.ts`); the two hint lines share
   one text so the pick screen makes as many texts (and Math.random draws) as before. The minimap
   draws closed lanes faint. Watched quick matches end in 4 to 18 minutes, most near 8 to 12.
 - Comeback and surrender (LB23): `COMEBACK` and `SURRENDER` in `data.ts`. `behind(s, team, gap)`

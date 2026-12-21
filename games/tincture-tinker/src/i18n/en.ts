@@ -190,7 +190,6 @@ const en = {
   townNoNew: { one: 'No new star: the best is still {n} star', other: 'No new star: the best is still {n} stars' },
   townOpened: 'The road opens to {town}',
   captionMap: 'Each town pays {coins} coins for every new star, and a star opens the next town and its guest',
-  captionTown: "A town's own board: tiles fall past its green walls, and nothing matches through them",
   dailyTitle: 'Daily order',
   dailyLine: "Today's board, from {town}",
   dailySold: 'Daily order sold!',

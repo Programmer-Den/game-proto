@@ -523,8 +523,7 @@ Randomness and timing:
 - Game time comes only from the `time` Phaser passes to `update`; tweens use Phaser's clock.
   `Date.now()` is read only to stamp `seen` and to measure the time away on load.
 
-Data tables: balance constants (`CELL_CAP`, `RIPEN_MS`, `TRIP_MS`, `HONEY_PRICE` (clover's
-price), `START_BEES`, `MAX_BEES`, `BROOD_MS`, `BROOD_EXTRA`, `WAX_COINS`, `FLOWERS`,
+Data tables: balance constants (`CELL_CAP`, `RIPEN_MS`, `TRIP_MS`, `START_BEES`, `MAX_BEES`, `BROOD_MS`, `BROOD_EXTRA`, `WAX_COINS`, `FLOWERS`,
 `AWAY_MS_PER_DROP`, `AWAY_CAP`) and the price formulas in `src/game/state.ts`; the honey kinds and
 market in `src/game/honey.ts`; raid timings in `src/game/wasps.ts`; order numbers in
 `src/game/orders.ts`; the goal chain in `src/game/meadows.ts`, with its benefits in `carry`
@@ -636,7 +635,7 @@ only `GameScene` (and the refusal buzz in `ui/Button.ts`) plays them, so the sim
   its pixels, which are `renderScale` times more). The click on slot 7
   moves the mouse there first, so the build preview shows for a moment before the cell is built.
 - The test mirrors these values; change them together: `VIEW` (960x540), `CELL_CAP` (4),
-  `START_BEES` (2), `HONEY_PRICE` (15) and the spot it builds on (slot 7). It also expects: the
+  `START_BEES` (2), clover's honey price (15) and the spot it builds on (slot 7). It also expects: the
   first cell free; Send doing nothing with no cell; one trip of two bees bringing 2 drops; each
   trip and the ripening finishing within 10s; nothing spilled; `meadows` 0 and `forage` `clover`
   at the start; the new cell equal to `emptyCell()` and filling with `kind` `clover`; the harvest

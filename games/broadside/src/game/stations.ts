@@ -7,8 +7,6 @@ export type Station = 'guns' | 'sails' | 'pumps';
 export const STATION_IDS: Station[] = ['guns', 'sails', 'pumps'];
 /** Each station's name on its button, a key of `i18n/en.ts`. */
 export const STATION_NAMES: Record<Station, TextKey> = { guns: 'stationGuns', sails: 'stationSails', pumps: 'stationPumps' };
-/** The crew split into this many shares, each station holding between `MIN_HANDS` and `MAX_HANDS`. */
-export const HANDS = 6;
 export const EVEN_HANDS = 2;
 export const MIN_HANDS = 1;
 export const MAX_HANDS = 4;

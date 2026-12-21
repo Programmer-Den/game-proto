@@ -159,8 +159,6 @@ export const sfx = sounds({
   gust: { wave: 'noise', freq: 900, to: 1600, length: 0.7, attack: 0.3, volume: 0.12, gap: 500 },
 });
 
-export type SoundName = Parameters<typeof sfx>[0];
-
 /** Pentatonic steps for the perfect bell, climbing with the chain. */
 const BELL_STEPS = [0, 2, 5, 7, 9, 12];
 export const bellPitch = (chain: number) => 2 ** (BELL_STEPS[Math.min(BELL_STEPS.length - 1, Math.max(0, chain - 1))] / 12);

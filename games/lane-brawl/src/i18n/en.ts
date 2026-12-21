@@ -517,8 +517,6 @@ const en = {
   objTowerBottom: 'Topple the red bottom tower',
   objCampBoar: 'Clear the boar',
   objCampWolf: 'Clear the wolf pack',
-  objCampEmber: 'Clear the ember brute',
-  objCampMoss: 'Clear the moss brute',
   objChampion: 'Defeat {name}',
   objChampionAny: 'Defeat a red champion',
   objBeast: 'Slay the guardian beast',

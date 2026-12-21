@@ -39,8 +39,6 @@ export const SETS: Record<SetId, RelicSet> = {
   warden: { name: 'wardenSetName', text: 'wardenSetText' },
 };
 
-export const SET_IDS = Object.keys(SETS) as SetId[];
-
 /** The relics that make up a set. */
 export const setRelics = (set: SetId) => RELIC_IDS.filter((id) => RELICS[id].set === set);
 

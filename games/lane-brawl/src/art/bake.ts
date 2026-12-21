@@ -18,14 +18,6 @@ import { CHAMPIONS, type DrakeElement } from '../game/data';
 export let RES = 2;
 export const DIRS = 8;
 
-export interface SheetInfo {
-  key: string;
-  /** Cell size and where the feet sit inside it, in screen pixels. */
-  w: number;
-  h: number;
-  footY: number;
-}
-
 export const CHAMP_CELL = { w: 76, h: 98, footY: 80 };
 export const MINION_CELL = { w: 48, h: 56, footY: 42 };
 export const MERC_CELL = { w: 58, h: 68, footY: 52 };

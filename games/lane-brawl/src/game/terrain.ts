@@ -240,8 +240,6 @@ let TERRAIN: { paths: Vec[][]; field: Float32Array } = { paths: [], field: new F
 export let PATHS: Vec[][] = [];
 /** How far a point is from the forest, in px (negative inside it). */
 export const clearance = (p: Vec) => sample(TERRAIN.field, p.x, p.y);
-/** Whether a point is in the forest, for the art. */
-export const inForest = (p: Vec) => clearance(p) < 0;
 
 /** A small seeded random source, so the scenery is the same in every match and on every device. */
 function seeded(seed: number) {

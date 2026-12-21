@@ -77,5 +77,3 @@ export const sfx = sounds({
   /** A relic from the chest: a sparkle. */
   relic: { wave: 'pulse12', freq: 1568, arp: [0, 4, 7, 12, 16, 19], arpStep: 0.05, length: 0.36, volume: 0.18, gap: 400 },
 });
-
-export type SfxName = Parameters<typeof sfx>[0];

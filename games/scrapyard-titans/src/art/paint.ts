@@ -493,8 +493,3 @@ export function bakeUnit(scene: Phaser.Scene, def: UnitDef) {
     robot(ctx, def);
   });
 }
-
-/** Paints a robot into any canvas (the cover and the menu use it). */
-export function paintRobot(ctx: Ctx, def: UnitDef) {
-  robot(ctx, def);
-}

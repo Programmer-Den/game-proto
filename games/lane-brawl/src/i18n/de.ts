@@ -517,8 +517,6 @@ const de: Translation<typeof en> = {
   objTowerBottom: 'Stürze den roten Turm der Botlane',
   objCampBoar: 'Erlege den Keiler',
   objCampWolf: 'Erlege das Wolfsrudel',
-  objCampEmber: 'Erlege den Glutbrocken',
-  objCampMoss: 'Erlege den Moosbrocken',
   objChampion: 'Besiege: {name}',
   objChampionAny: 'Besiege einen roten Champion',
   objBeast: 'Erlege die Wächterbestie',

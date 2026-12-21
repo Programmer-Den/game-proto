@@ -227,44 +227,6 @@ export function rrect(c: Ctx, x: number, y: number, w: number, h: number, r: num
   c.closePath();
 }
 
-/** Stitched lettering: solid serif letters with a running stitch over them. */
-export function stext(
-  c: Ctx,
-  s: string,
-  x: number,
-  y: number,
-  o: { size?: number; color?: string; align?: CanvasTextAlign; weight?: number; italic?: boolean } = {},
-) {
-  const size = o.size ?? 12;
-  const wt = o.weight ?? 700;
-  c.save();
-  c.font = `${o.italic ? 'italic ' : ''}${wt} ${size}px ${SERIF}`;
-  c.textAlign = o.align ?? 'left';
-  c.textBaseline = 'middle';
-  c.fillStyle = o.color ?? T.ink;
-  c.fillText(s, x, y);
-  c.setLineDash([1.2, 0.8]);
-  c.strokeStyle = mix(o.color ?? T.ink, '#ffffff', 0.3);
-  c.lineWidth = 0.35;
-  c.strokeText(s, x, y);
-  c.restore();
-}
-
-/** A tick mark in thread. */
-export function check(c: Ctx, x: number, y: number, s: number, col: string, lw: number) {
-  c.save();
-  c.strokeStyle = col;
-  c.lineWidth = lw;
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  c.beginPath();
-  c.moveTo(x - s * 0.45, y);
-  c.lineTo(x - s * 0.1, y + s * 0.35);
-  c.lineTo(x + s * 0.5, y - s * 0.4);
-  c.stroke();
-  c.restore();
-}
-
 /** One of the tapestry border's slanted bars. */
 export function bar(c: Ctx, x: number, y0: number, h: number, col: string) {
   sp(c, [[x - 3, y0 + h - 3], [x + 2, y0 + h - 3], [x + 8, y0 + 3], [x + 3, y0 + 3]], col, { ang: -1.2, noCouch: true, lw: 0.6 });

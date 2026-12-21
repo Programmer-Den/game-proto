@@ -1,6 +1,6 @@
 /**
  * Burrow Brigade's arsenal: what each weapon is and how it is used. What it does once used lives in
- * `scenes/world.ts`, keyed by the same id; its name and description are in `i18n/` as
+ * `game/world.ts`, keyed by the same id; its name and description are in `i18n/` as
  * `w_<id>` and `d_<id>`.
  */
 

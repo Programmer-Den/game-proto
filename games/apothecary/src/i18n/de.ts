@@ -345,7 +345,6 @@ const de: Translation<typeof en> = {
   appleAle: 'Apfelbier',
   gardenLocked: 'Lerne in der Studierstube ein Rezept, um es zu bepflanzen',
   castleCount: { one: '{n} Burg', other: '{n} Burgen' },
-  townCity: 'Jedes Viertel ist voller Burgen: Die Stadt ist eine Großstadt!',
   townCityNext: 'Die Stadt ist eine Großstadt! Hier tippen, um {town} zu gründen',
   townFounded: '{town} gegründet: ein Stadtsiegel mehr',
   districtsOf: 'Viertel von {town}',

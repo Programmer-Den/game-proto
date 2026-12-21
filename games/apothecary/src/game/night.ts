@@ -11,7 +11,6 @@ import { t } from '../i18n';
 // `tick` runs them and `GameScene` draws them.
 
 export type FolkKind = 'witch' | 'lamplighter' | 'sailor';
-export const FOLK_KINDS: readonly FolkKind[] = ['witch', 'lamplighter', 'sailor'];
 
 /** One of the night folk: who, what they want, what they pay, and how long they wait once in. */
 export interface NightFolk {

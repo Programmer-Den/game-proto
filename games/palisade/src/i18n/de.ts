@@ -195,9 +195,6 @@ const de: Translation<typeof en> = {
   retireNote: 'Lerne jede Fertigkeit oder brich die Belagerung für ein Vermächtnis',
 
   // Heats
-  heatRule1: 'Feinde kommen 30 % schneller',
-  heatRule2: 'Bosse haben einen Lebensbalken mehr',
-  heatRule3: 'Die Barrikade heilt halb so viel, nach einer Welle und durch Barrikade flicken',
   heat: 'Hitze {n}',
   heatLocked: 'Hitze {n} (gesperrt)',
 

@@ -186,7 +186,7 @@ an iron bow bought at the harbor lets the ship ram.
   `escortBroadsides` only target enemies `seen`. `fireFlare` (the scene's Flare button or R; F stays the shared full-screen key) spends a
   flare, sets `flareMs` to `FLARE_MS` and leaves a `flare` effect. The darkness itself is the
   scene's: see "Rendering".
-- **Crew stations** (`src/game/stations.ts`): `GameState.stations` splits the crew in `HANDS` (6)
+- **Crew stations** (`src/game/stations.ts`): `GameState.stations` splits the crew in six
   shares, `evenStations` (2 each) at `newRun`, kept from wave to wave. `man(s, station)` (the
   scene's Guns, Sails and Pumps buttons, or 1, 2, 3; the scene only offers it from wave 2, in
   `break` or `fighting`) moves one share to it with `manStation` (from the other station holding
@@ -342,7 +342,7 @@ File map (all under `src/`, plus the shared files it imports):
 - `game/beasts.ts`: `BeastKind`, `BEAST_KINDS`, `isBeast`, `FIRST_BEAST_WAVE`, `BEAST_EVERY`,
   `beastFor`, `BEAST_FLEET_CUT`, `HEAD_MS`, `DIVE_MS`, `FIRST_DIVE_MS`, `SURFACE_AT`,
   `TENTACLE_MS`, `TENTACLE_R`, `TENTACLE_SPREAD`, `Tentacle`, `Wall` and `emptyWall`.
-- `game/stations.ts`: `Station`, `STATION_IDS`, `STATION_NAMES`, `HANDS`, `EVEN_HANDS`,
+- `game/stations.ts`: `Station`, `STATION_IDS`, `STATION_NAMES`, `EVEN_HANDS`,
   `MIN_HANDS`, `MAX_HANDS`, `Stations`, `evenStations`, `lift`, `GUNS_PACE`, `SAILS_TURN`,
   `PUMP_HP`, `stationFactor`, `pumpRate` and `manStation`.
 - `game/fleet.ts`: `FleetOrder`, `FLEET_ORDERS`, `FLEET_NAMES`, `SCREEN_R` and `nextFleetOrder`.

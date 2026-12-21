@@ -132,7 +132,7 @@ File map (`src/`):
   (`${kind}Name`, `${kind}Rule`, `${mode}Name`, `${mode}Text`, `${relic}Name`, `${relic}Text`,
   `level0`..`level3`, `res_${reason}`) must exist for every id.
 - `audio.ts`: `SONG` (parts `menu`, `calm`, `blitz`, sting `over`) and the `SFX` table.
-- `game/rng.ts`: `seeded` (mulberry32), `newSeed`, `dailySeed`, `between`, `pick`, `shuffle`,
+- `game/rng.ts`: `seeded` (mulberry32), `dailySeed`, `between`, `pick`, `shuffle`,
   `neighbours`.
 - `game/kinds.ts`: `LEVELS`/`Level`, `PuzzleDef` (`make`, `solved`, `failed?`, `hint`, `canHint?`
   (Code Breaker: false once every place is shown), `afterUndo?` (Bridges lets go of a picked

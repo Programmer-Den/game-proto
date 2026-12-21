@@ -107,5 +107,3 @@ export const sfx = sounds({
   /** Walking into another map. */
   swell: { wave: 'sine', freq: 220, to: 440, length: 0.6, attack: 0.3, volume: 0.2, gap: 400 },
 });
-
-export type SoundName = Parameters<typeof sfx>[0];

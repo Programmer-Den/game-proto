@@ -21,7 +21,6 @@ export function viewEdges(scene: Phaser.Scene) {
   const y = -frame.y;
   return { x, y, w: width, h: height, right: x + width, bottom: y + height };
 }
-export const HUD_HEIGHT = 40;
 
 /** The comb: the centre of the top left cell and each hexagon's radius (pointy side up). Both hives' combs draw in the same place. */
 export const COMB = { x: 104, y: 132, r: 34 };

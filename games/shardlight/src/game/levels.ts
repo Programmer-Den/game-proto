@@ -21,7 +21,6 @@ export const WINDOWS = CHAPELS * WINDOWS_PER_CHAPEL;
 
 /** The chapels' ids, in the order the map walks them; their names are texts (`chapel-<id>`). */
 export const CHAPEL_IDS = ['dawn', 'sea', 'forest', 'moon', 'sun'] as const;
-export type ChapelId = (typeof CHAPEL_IDS)[number];
 
 export type PaneKind = 'glass' | 'thick' | 'lead' | 'bead' | 'heart' | 'mirror' | 'prism' | 'bell' | 'gargoyle' | 'owl';
 /** The rose windows' guardians: the heart takes no harm while one stands. */

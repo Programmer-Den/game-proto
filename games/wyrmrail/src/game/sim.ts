@@ -255,9 +255,6 @@ export const hasTrait = (s: GameState, t: Trait) => s.traits.includes(t);
  */
 export const wagonList = (s: GameState): (WagonKind | 'plain')[] => [...(s.hitch ?? Array<'plain'>(WAGONS).fill('plain')), ...(hasTrait(s, 'wagon') ? ['plain' as const] : [])];
 
-/** How many wagons a wyrm pulls. */
-export const wagons = (s: GameState) => wagonList(s).length;
-
 /**
  * The wagon an order would ride in on wyrm `i`, or null if none is free. Passengers fill every
  * wagon, so they board an empty wyrm only and nothing boards with them. The big hopper takes two

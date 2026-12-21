@@ -50,15 +50,6 @@ export function poly(ctx: Ctx, pts: Pt[], fill?: string | CanvasGradient, stroke
   }
 }
 
-export function line(ctx: Ctx, a: Pt, b: Pt, color: string, width: number) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.lineTo(b.x, b.y);
-  ctx.stroke();
-}
-
 /** A soft shadow on the ground. */
 export function shadow(ctx: Ctx, x: number, y: number, rx: number, ry: number, alpha = 0.28) {
   ctx.fillStyle = `rgba(30,40,20,${alpha})`;
@@ -93,6 +84,3 @@ export function mix(a: string, b: string, t: number) {
   const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 }
-
-/** A '#rrggbb' string for a 0xrrggbb number. */
-export const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;

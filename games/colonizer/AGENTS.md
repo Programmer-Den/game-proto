@@ -384,7 +384,7 @@ in code on 2D canvases (no image files), with `pixelArt` off.
   against `FOE`, which `think` sets from `side`; each side keeps its own clock in `state.aiClock`.
 - `src/art/stitch.ts`: the embroidery kit: wool palette `T`, `SERIF` font stack, a private seeded
   generator (`reseed`, `rnd`), `linen`, `sew` (laid-and-couched fill), `outline` (stem stitch),
-  `thread`, `knot`, `stext`, `bar` and `band` (border pieces), `card`, `canvas`.
+  `thread`, `knot`, `bar` and `band` (border pieces), `card`, `canvas`.
   `src/art/figures.ts` also draws the `wild` side (`Side`), the camp guards.
 - `src/art/figures.ts`: the units. `WOOL` holds each side's colours; `drawFigure` paints one frame
   of one unit with its feet at a point; `bakeFigureSheet` paints a unit's frames side by side, each
