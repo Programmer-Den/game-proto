@@ -234,6 +234,8 @@ const de: Translation<typeof en> = {
   shardlightCard: 'Lass eine Laternenkugel von deiner Messingleiste abprallen und zerbrich die trüben Scheiben aus dreißig Kapellenfenstern, auf einer Karte mit fünf Kapellen und einer Rosette am Ende jeder.',
   quietMothCard: 'Programmiere eine kleine Aufklärungsdrohne Block für Block, damit sie nachts durch Häuser schlüpft, ihr Ziel fotografiert und ungesehen heimfliegt, mit einem neuen Befehl pro Auftrag.',
   quietMothCover: 'Ein nächtlicher Grundriss eines Hauses mit einer türkisen Aufklärungsdrohne, die am Blickfeld einer Kamera wartet, neben einer Spalte bunter Programmblöcke',
+  emberwalkCard: 'Führe einen kleinen Helden, der von allein läuft und kämpft, durch acht Fantasywelten: Triff den Moment für seine Fähigkeiten, schmiede Flammenschwerter und Schädelrüstungen und führe ihn zu Licht oder Dunkelheit.',
+  emberwalkCover: 'Ein kleiner Held in dunkler Schädelrüstung mit brennendem Schwert steht unter einem zerrissenen lila Himmel dem Glutfürsten gegenüber',
   shardlightCover: 'Ein Buntglasfenster in einem Steinbogen, die Hälfte seiner bunten Scheiben herausgebrochen, sodass ein leuchtendes Bild durchscheint, mit einer Laternenkugel über einer Messingleiste',
   stonemateCard: 'Spiele Schach mit lebenden Statuen, in dem jeder Schlag seine eigene Szene hat: Jeder Angreifer schlägt auf eigene Art zu, jedes Opfer zerbricht auf eigene Art.',
   stonemateCover: 'Ein Schachbrett mit Statuen aus Marmor und Obsidian mit leuchtenden Augen, ein weißer Läufer schießt einen leuchtenden Runenblitz auf einen schwarzen Springer',

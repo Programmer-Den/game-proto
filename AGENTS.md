@@ -15,7 +15,8 @@ Mapmaker, in `games/mapmaker/`, Lanternkeep, in `games/lanternkeep/`, Space Wars
 in `games/riftblade/`, Scrapyard Titans, in `games/scrapyard-titans/`, Bramblecrest, in
 `games/bramblecrest/`, Ninefold, in `games/ninefold/`, Augury, in `games/augury/`, Mazewright, in
 `games/mazewright/`, Stonemate, in `games/stonemate/`, Burrow Brigade, in
-`games/burrow-brigade/`, Shardlight, in `games/shardlight/`, and Quiet Moth, in `games/quiet-moth/`.
+`games/burrow-brigade/`, Shardlight, in `games/shardlight/`, Quiet Moth, in `games/quiet-moth/`,
+and Emberwalk, in `games/emberwalk/`.
 
 Each game's guide for agents, to read before changing it:
 
@@ -49,6 +50,7 @@ Each game's guide for agents, to read before changing it:
 | Burrow Brigade | [games/burrow-brigade/AGENTS.md](games/burrow-brigade/AGENTS.md) |
 | Shardlight | [games/shardlight/AGENTS.md](games/shardlight/AGENTS.md) |
 | Quiet Moth | [games/quiet-moth/AGENTS.md](games/quiet-moth/AGENTS.md) |
+| Emberwalk | [games/emberwalk/AGENTS.md](games/emberwalk/AGENTS.md) |
 
 ## Feedback and issues
 
@@ -262,7 +264,7 @@ and tries to link it to the repo (the run summary says if the link has to be mad
   the designed size: paint backgrounds and the world over the whole view, pin bars and buttons to the
   view's edges, centre panels and dialogs in the view, and put a play area that was laid out for the
   designed size in `viewFrame(scene)`, the designed-size rectangle in the middle of the view. A
-  scrolling world shows more of itself instead. A game laid out for upright screens too (Augury, Ninefold and Quiet Moth)
+  scrolling world shows more of itself instead. A game laid out for upright screens too (Augury, Ninefold, Quiet Moth and Emberwalk)
   adds `bothWays: true`: its view turns round on an upright window and again when the phone turns,
   with no hint to turn it, so it picks its layout from `viewSize` and lays out again on the scale
   manager's `resize` event. The Screens check then also fails a filling game that

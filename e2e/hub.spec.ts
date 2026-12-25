@@ -32,6 +32,7 @@ const GAMES = [
   { name: 'Burrow Brigade', path: '/games/burrow-brigade/' },
   { name: 'Shardlight', path: '/games/shardlight/' },
   { name: 'Quiet Moth', path: '/games/quiet-moth/' },
+  { name: 'Emberwalk', path: '/games/emberwalk/' },
 ];
 
 // The games with a Watch AI mode (`?watch`, see shared/watch.ts); there is no hub link to it.
