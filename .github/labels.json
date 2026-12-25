@@ -158,6 +158,11 @@
     "description": "Game: Quiet Moth"
   },
   {
+    "name": "emberwalk",
+    "color": "e2622a",
+    "description": "Game: Emberwalk"
+  },
+  {
     "name": "hub",
     "color": "5b7a99",
     "description": "Game: The hub page and its settings",

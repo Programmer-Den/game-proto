@@ -26,6 +26,7 @@ export const SAVE_CODES: Record<string, string> = {
   'scrapyard-titans': 'st',
   shardlight: 'sl',
   'quiet-moth': 'qm',
+  emberwalk: 'ew',
   'shrine-stack': 'ss',
   'space-wars': 'sw',
   stonemate: 'sm',

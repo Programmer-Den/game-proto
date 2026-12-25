@@ -37,10 +37,11 @@ body:
         - Burrow Brigade
         - Shardlight
         - Quiet Moth
+        - Emberwalk
         - Hub page
         - Shared / all games
       # Preselect Shared, so a report never lands on a game by accident.
-      default: 29
+      default: 30
     validations:
       required: true
   - type: dropdown

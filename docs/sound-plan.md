@@ -658,6 +658,13 @@ stings. Effects are a blip for each block placed or taken out, a lift-off whine,
 a bump, an alarm chirp when a drone is spotted, a crash, a signal chime, a marker tick, a lift
 slide, a home jingle, a lamp click, a charged arpeggio and a growl when the dog wakes.
 
+### Emberwalk
+**Done.** See the Sound section of `games/emberwalk/AGENTS.md`: a marching tune in A minor (`battle`)
+on the road, a slow `calm` part at the campfire, a driving `boss` part, and `win` and `lose` stings.
+Effects are a slash for the hero's hits, a thud when he is hit, a pop and a coin for each enemy
+slain, a sound for each skill with a chime on top for a well-timed tap, arpeggios for levels, a
+fanfare for a new item and a roar when a boss shows up.
+
 ### Ninefold
 Number-placement puzzle in nine art styles; calm, tidy, a music box on a desk.
 

@@ -174,6 +174,12 @@
     "readme": "## Quiet Moth\n\nA block-coding puzzle about a quiet recon agency. Build a drone's program from blocks (fly, turn, repeat, wait until, if, while and more, one new command per contract), then launch it through a house at night to photograph its target and fly home unseen. Contracts bring cameras, lasers, fans and doors to time, darkness, low batteries with chargers to find, mazes to explore with markers, and teams of up to four drones that coordinate with signals. Pay rewards success, few blocks and a clean flight; credits buy intel for the next job.\n\n- Play: [Quiet Moth](https://programmer-den.github.io/game-proto/games/quiet-moth/)\n- Code: [games/quiet-moth](https://github.com/Programmer-Den/game-proto/tree/main/games/quiet-moth)\n\nThis board lists the open issues and pull requests labelled `quiet-moth`."
   },
   {
+    "title": "game-proto: Emberwalk",
+    "label": "emberwalk",
+    "shortDescription": "An idle fantasy RPG: a little hero walks and fights on his own while you time skills and forge gear.",
+    "readme": "## Emberwalk\n\nAn idle fantasy RPG with a few taps. A little hero walks through eight worlds, from the meadow to the shattered sky, and slays enemies and bosses on his own. Tap his skills at the right moment, sell the loot at the campfires, and change each item into the next once fighting has brought it to its top level: 80 pieces of gear in light, neutral and dark versions that turn the hero to light or darkness. Once everything is complete, start a new journey with a lasting bonus and stronger enemies.\n\n- Play: [Emberwalk](https://programmer-den.github.io/game-proto/games/emberwalk/)\n- Code: [games/emberwalk](https://github.com/Programmer-Den/game-proto/tree/main/games/emberwalk)\n\nThis board lists the open issues and pull requests labelled `emberwalk`."
+  },
+  {
     "title": "game-proto: Hub",
     "label": "hub",
     "shortDescription": "The hub page that links every game, and its settings panel.",
