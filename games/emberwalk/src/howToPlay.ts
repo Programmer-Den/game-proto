@@ -5,6 +5,7 @@ const en: HowToPlay = {
   goal: 'Lead a little hero through eight fantasy worlds. He walks and fights on his own; you time his skills, forge his gear and choose whether he turns to light or darkness.',
   controls: [
     { input: 'Tap a skill, or 1 to 4', action: 'Use it now; when it glows gold the moment is right and it does more' },
+    { input: '1x, 2x, 4x', action: 'Switch how fast the game runs' },
     { input: 'Gear, Skills, Awards', action: 'Open the panels; the hero fights on meanwhile' },
     { input: 'Upgrade', action: 'Change an item at level 10 into the next one' },
     { input: 'Train', action: 'Make a skill stronger' },
@@ -31,6 +32,7 @@ const de: HowToPlay = {
   goal: 'Führe einen kleinen Helden durch acht Fantasywelten. Er läuft und kämpft allein; du triffst den richtigen Moment für seine Fähigkeiten, schmiedest seine Ausrüstung und wählst, ob er sich Licht oder Dunkelheit zuwendet.',
   controls: [
     { input: 'Eine Fähigkeit antippen oder 1 bis 4', action: 'Sie sofort einsetzen; leuchtet sie golden, passt der Moment und sie bewirkt mehr' },
+    { input: '1x, 2x, 4x', action: 'Umschalten, wie schnell das Spiel läuft' },
     { input: 'Ausrüstung, Fähigkeiten, Erfolge', action: 'Die Tafeln öffnen; der Held kämpft derweil weiter' },
     { input: 'Aufwerten', action: 'Ein Item auf Stufe 10 in das nächste verwandeln' },
     { input: 'Trainieren', action: 'Eine Fähigkeit stärker machen' },

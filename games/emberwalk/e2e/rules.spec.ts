@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { legAt, sole, STRIDE } from '../src/art/gait';
 import { AWAY_CAP_MS, collectAway } from '../src/game/away';
 import { Fight } from '../src/game/fight';
 import { FIRST_CHOICE, gainXp, heroPath, isTop, itemId, PATHS, SLOTS, STEPS, TOP_LEVEL, upgradeCost, type Path } from '../src/game/items';
@@ -88,6 +89,37 @@ test('a broken save starts afresh where it is broken', () => {
   expect(save.stage).toBe(ALL_STAGES - 1);
   expect(save.gear.weapon).toMatchObject({ step: STEPS - 1, level: 1, choices: ['light', 'neutral', 'neutral', 'neutral', 'neutral', 'neutral'] });
   expect(save.gear.charm).toEqual(newSave().gear.charm);
+  expect(readSave({ speed: 3 }).speed).toBe(1);
+  expect(readSave({ speed: 4 }).speed).toBe(4);
+});
+
+test('a walking foot stays on the ground and the other one clears it', () => {
+  const frames = 200;
+  let ground = 0;
+  for (let i = 0; i < frames; i++) {
+    const [now, next] = [i, i + 1].map((f) => [0, 0.5].map((half) => sole(legAt(f / frames + half))));
+    const down = now[0].y > now[1].y ? 0 : 1;
+    // Rolling from heel to toe is a jump forward of the touching point, not a slide.
+    if (next[down].x < now[down].x) ground += now[down].x - next[down].x;
+    // The hips neither bounce nor drop.
+    expect(now[down].y).toBeGreaterThan(67);
+    expect(now[down].y).toBeLessThan(73);
+  }
+  // He moves on as fast as his feet carry him.
+  expect(Math.abs(ground - STRIDE)).toBeLessThan(STRIDE * 0.05);
+  // Halfway through its swing the foot is off the ground.
+  expect(sole(legAt(0.1)).y - sole(legAt(0.6)).y).toBeGreaterThan(5);
+});
+
+test('the speed button goes through 1x, 2x and 4x and is kept', async ({ page }) => {
+  await page.goto('/games/emberwalk/');
+  const state = () => page.evaluate(() => { const s = (window as any).game.scene.getScene('Game'); return { speed: s.save.speed, kept: JSON.parse(localStorage.getItem('emberwalk-save') ?? '{}').speed }; });
+  await page.waitForFunction(() => !!(window as any).game?.scene.getScene('Game')?.ui?.buttons.speed);
+  for (const speed of [2, 4, 1]) {
+    const at = await page.evaluate(() => { const { game } = window as any; const s = game.scene.getScene('Game'); const r = game.canvas.getBoundingClientRect(); const b = s.ui.buttons.speed; return { x: r.x + (b.x * r.width) / s.W, y: r.y + (b.y * r.height) / s.H }; });
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(state).toEqual({ speed, kept: speed });
+  }
 });
 
 test('picks a dark sword and sets out on a new journey', async ({ page }) => {

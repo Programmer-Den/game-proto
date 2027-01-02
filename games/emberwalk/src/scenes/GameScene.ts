@@ -10,7 +10,7 @@ import { BOSS_REACH, Fight, TICK_MS, type FightEvent, type Foe } from '../game/f
 import { gainCoins, JOURNEY_BONUS, levelNeed } from '../game/hero';
 import { FIRST_CHOICE, isTop, pathOf, PATHS, SLOTS, STEPS, type Path, type Slot } from '../game/items';
 import { journeyBonus, setOut } from '../game/journey';
-import { loadSave, storeSave } from '../game/save';
+import { loadSave, SPEEDS, storeSave } from '../game/save';
 import { canChange, changeItem, trainSkill } from '../game/shop';
 import { COOLDOWN, skillCost, SKILLS, type SkillId } from '../game/skills';
 import { isBossStage, JOURNEY_GROWTH, REGION_FOES, regionOf, STAGES, type RegionId } from '../game/world';
@@ -196,6 +196,11 @@ export class GameScene extends Phaser.Scene {
     const coinIcon = ui.icon(hud, 'coin', 0, 24, 24);
     const loot = ui.text(hud, freeW - 14, 50, '', 15, '#e8cba0', outlined).setOrigin(1, 0.5);
     const lootIcon = ui.icon(hud, 'loot', 0, 49, 20);
+    const speed = ui.button(hud, 'speed', 41, 88, 58, 40, `${save.speed}x`, () => {
+      save.speed = SPEEDS[(SPEEDS.findIndex((s) => s === save.speed) + 1) % SPEEDS.length];
+      speed.setText(`${save.speed}x`);
+      storeSave(save);
+    }, { size: 18 });
     // The region and its stages.
     const wide = freeW >= 760;
     const mid = freeW / 2;
@@ -347,9 +352,10 @@ export class GameScene extends Phaser.Scene {
       fight.refresh();
       this.showAway(away);
     }
+    const gameDt = dt * save.speed;
     if (!this.dialog) {
       this.placeSpawn();
-      this.acc += dt;
+      this.acc += gameDt;
       while (this.acc >= TICK_MS) {
         this.acc -= TICK_MS;
         this.walkedBefore = fight.walked;
@@ -359,7 +365,7 @@ export class GameScene extends Phaser.Scene {
       }
       this.checkAwards();
     }
-    this.moveWorld(dt);
+    this.moveWorld(gameDt);
     this.refreshHud();
     this.showToast(dt);
     this.saveIn -= dt;
