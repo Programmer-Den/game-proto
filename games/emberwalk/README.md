@@ -4,7 +4,7 @@ An idle fantasy adventure. A little hero walks through eight worlds and slays wh
 his own; you time his skills, forge his gear and decide, item by item, whether he becomes a hero of
 the light, of the middle or of darkness.
 
-![The dark forest: enemies queue up in front of the hero, and Heavy strike glows for a well-timed tap](docs/screenshots/fight.webp)
+![The dark forest: one enemy in the fight and the next on its way, with the speed button at the top left](docs/screenshots/fight.webp)
 
 ![The Ember Lord, the last of the eight bosses, against a hero of darkness](cover.png)
 
@@ -16,6 +16,7 @@ the light, of the middle or of darkness.
   ready. Tap one (or press 1 to 4) while it glows gold and it does more: strike while an enemy raises
   its weapon, whirl with two enemies near, heal below 45% health, and bolt a target that isn't
   burning yet. Coins train them.
+- **Speed:** the button at the top left switches between 1x, 2x and 4x.
 - **Gear:** weapon, armour, helmet and charm each gain levels by fighting. At level 10, coins change
   an item into the next one; each slot has eight steps. From the third on, every step comes in a
   light, a neutral and a dark version.

@@ -1,12 +1,21 @@
 import Phaser from 'phaser';
 import { renderScale } from '../../../../shared/scaling';
 import { bake, measure } from '../art/bake';
+import { legAt, sole, STRIDE } from '../art/gait';
 import { drawHeroPart, HERO_PARTS, type HeroPart } from '../art/hero';
-import { HERO_HIT_MS } from '../game/fight';
+import { HERO_HIT_MS, HERO_PACE } from '../game/fight';
 import { itemId, pathOf, SLOTS, type Gear } from '../game/items';
 
 const PARTS = Object.keys(HERO_PARTS) as HeroPart[];
 export const HERO_SCALE = 0.86;
+/** Strides a millisecond, so that the foot on the ground keeps up with it. */
+const STRIDES = HERO_PACE / 1000 / HERO_SCALE / STRIDE;
+const LEGS = [
+  { thigh: 'frontThigh', shin: 'frontShin', half: 0 },
+  { thigh: 'backThigh', shin: 'backShin', half: 0.5 },
+] as const;
+/** The parts that ride on the hips. */
+const UPPER = ['back', 'backArm', 'torso', 'arm', 'shoulders', 'head'] as const;
 /** How long the weapon takes up before a hit and back after it. */
 const RAISE_MS = 240;
 const RECOVER_MS = 300;
@@ -18,7 +27,10 @@ export class Hero {
   private readonly parts: Record<HeroPart, Phaser.GameObjects.Image>;
   private worn = '';
   private baked = 0;
+  /** Strides walked; the front foot lands at every whole one. */
   private stride = 0;
+  /** 0 standing to 1 in full stride. */
+  private gait = 0;
   private sinceHit = 9999;
   private spinMs = 0;
   private flashMs = 0;
@@ -62,24 +74,51 @@ export class Hero {
     this.flashMs = 90;
   }
 
+  /** Sets the legs to where the stride is and the body to the height they carry it at; returns how far it is lifted. */
+  private walk() {
+    const { parts, gait } = this;
+    let height = 0;
+    for (const { thigh, shin, half } of LEGS) {
+      const { hip, knee } = legAt(this.stride + half);
+      const pose = { hip: hip * gait, knee: knee * gait };
+      height = Math.max(height, sole(pose).y);
+      const [hx, hy] = HERO_PARTS[thigh];
+      const [kx, ky] = HERO_PARTS[shin];
+      parts[thigh].rotation = pose.hip;
+      const cos = Math.cos(pose.hip);
+      const sin = Math.sin(pose.hip);
+      parts[shin].setPosition(hx + (kx - hx) * cos - (ky - hy) * sin, hy + (kx - hx) * sin + (ky - hy) * cos).setRotation(pose.hip + pose.knee);
+    }
+    // Standing, his back foot points back; walking, both point ahead.
+    parts.backShin.scaleX = Math.abs(parts.backShin.scaleX) * (gait > 0.15 ? -1 : 1);
+    const lift = height - sole({ hip: 0, knee: 0 }).y;
+    this.body.y = -lift;
+    // The rest of him bobs a little more than the hips.
+    for (const part of UPPER) parts[part].y = HERO_PARTS[part][1] - lift * 1.2;
+    return lift;
+  }
+
   /** `engaged` is whether an enemy is in reach, so the next hit is coming. */
   update(dt: number, state: { walking: boolean; engaged: boolean; fallen: boolean }) {
     const { parts } = this;
     this.sinceHit += dt;
     this.spinMs = Math.max(0, this.spinMs - dt);
-    this.stride = state.walking ? this.stride + dt * 0.0085 : this.stride * 0.8 ** (dt / 16);
-    const step = state.walking ? Math.sin(this.stride) : 0;
+    // He sets off from the pose in which the front foot passes under him.
+    if (this.gait < 0.02) this.stride = 0.25;
+    this.gait += ((state.walking ? 1 : 0) - this.gait) * (1 - 0.8 ** (dt / 16));
+    if (state.walking) this.stride += dt * STRIDES;
+    const lift = this.walk();
+    // 1 with the front leg ahead, -1 with the back leg ahead.
+    const step = Math.cos(this.stride * Math.PI * 2) * this.gait;
     const ease = 1 - 0.72 ** (dt / 16);
     const turn = (part: HeroPart, to: number) => (parts[part].rotation += (to - parts[part].rotation) * ease);
-    turn('backLeg', -step * 0.5);
-    turn('frontLeg', step * 0.5);
-    turn('backArm', step * 0.35);
-    turn('back', Math.sin(this.scene.time.now / 420) * 0.03 + (state.walking ? 0.06 : 0));
-    turn('head', state.walking ? step * 0.02 : Math.sin(this.scene.time.now / 700) * 0.02);
-    this.body.y = state.walking ? -Math.abs(Math.cos(this.stride)) * 5 : 0;
+    // Each arm swings against the leg on its side.
+    parts.backArm.rotation = -step * 0.55;
+    turn('back', Math.sin(this.scene.time.now / 420) * 0.03 + this.gait * (0.07 + lift * 0.02));
+    turn('head', this.gait * 0.03 + Math.sin(this.scene.time.now / 700) * 0.02 * (1 - this.gait));
 
     const next = HERO_HIT_MS - this.sinceHit;
-    let arm = state.walking ? -step * 0.12 : Math.sin(this.scene.time.now / 600) * 0.04;
+    let arm = state.walking ? step * 0.14 : Math.sin(this.scene.time.now / 600) * 0.04;
     if (this.sinceHit < RECOVER_MS) arm = 0.55 * (1 - this.sinceHit / RECOVER_MS);
     else if (state.engaged && next < RAISE_MS && next > -80) arm = -1.9 * Phaser.Math.Clamp(1 - next / RAISE_MS, 0, 1);
     parts.arm.rotation = this.sinceHit < 70 ? 0.55 : parts.arm.rotation + (arm - parts.arm.rotation) * (1 - 0.5 ** (dt / 16));

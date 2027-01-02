@@ -75,9 +75,14 @@ function knee(o: Outfit, x: number) {
 const furTop = (x: number) =>
   ink(`M${x} -34L${x - 1} -40L${x + 5} -38L${x + 9} -43L${x + 13} -38L${x + 19} -42L${x + 22} -37L${x + 27} -38L${x + 25} -28L${x + 19} -31L${x + 15} -26L${x + 10} -31L${x + 5} -26Z`, '#d9c8a2', [`M${x} -32H${x + 28}V-24H${x}Z`]);
 
-export function drawBackLeg(o: Outfit) {
-  ink('M-21 -72L-27 -26L-7 -26L1 -64Z', o.leg, ['M-28 -72H-16L-18 -26H-28Z', 'M-6 -66L-12 -26H4V-66Z']);
-  if (o.cut === 'cloth') ink('M-23 -52L-12 -54L-11 -40L-23 -39Z', '#96734a', [], [], { w: 2.2 });
+/** The thighs end round at the knee, and the shins start round there; knee pads and patches cover the joint. */
+export function drawBackThigh(o: Outfit) {
+  ink('M-21 -72L-25 -42A10.5 10.5 0 0 0 -4 -42L1 -64Z', o.leg, ['M-28 -72H-16L-18 -30H-28Z', 'M-6 -66L-11 -30H4V-66Z']);
+}
+
+export function drawBackShin(o: Outfit) {
+  ink('M-27 -26L-25 -42A10.5 10.5 0 0 1 -4 -42L-7 -26Z', o.leg, ['M-28 -54H-17L-18 -26H-28Z', 'M-9 -54L-12 -26H-2V-54Z']);
+  if (o.cut === 'cloth') ink('M-27 -54L-4 -55L-3 -41L-26 -39Z', '#96734a', ['M-28 -56H-20L-19 -38H-28Z'], [], { w: 3 });
   ink('M-29 -34L-6 -34L-8 -16L-7 -2C-14 3 -28 3 -35 0C-37 -7 -29 -10 -28 -17Z', o.boot, ['M-36 -34H-22L-24 -14L-36 -4Z', 'M-36 -3H0V4H-36Z'], ['M-14 -30L-10 -30L-12 -16L-15 -14Z']);
   if (o.cut === 'cloth') {
     line('M-28 -26L-8 -21M-27 -18L-7 -13', 2);
@@ -91,9 +96,13 @@ export function drawBackLeg(o: Outfit) {
   }
 }
 
-export function drawFrontLeg(o: Outfit) {
-  ink('M1 -70L9 -26L29 -26L22 -74Z', o.leg, ['M-2 -70H9L15 -26H4Z']);
-  if (o.cut === 'cloth') ink('M15 -46L25 -48L26 -36L17 -35Z', '#96734a', [], [], { w: 2.2 });
+export function drawFrontThigh(o: Outfit) {
+  ink('M1 -70L6 -42A10.5 10.5 0 0 0 27 -42L22 -74Z', o.leg, ['M-2 -70H9L13 -30H4Z']);
+}
+
+export function drawFrontShin(o: Outfit) {
+  ink('M9 -26L6 -42A10.5 10.5 0 0 1 27 -42L29 -26Z', o.leg, ['M4 -54H12L15 -26H4Z']);
+  if (o.cut === 'cloth') ink('M5 -54L28 -55L29 -41L7 -39Z', '#96734a', ['M4 -56H12L14 -38H4Z'], [], { w: 3 });
   ink('M8 -34H31L29 -17C36 -11 47 -9 48 -2C42 3 17 3 10 0Z', o.boot, ['M6 -34H15L18 -14L12 0H6Z', 'M8 -3H50V4H8Z'], ['M24 -30L28 -30L27 -17L24 -16Z']);
   if (o.cut === 'cloth') {
     line('M9 -26L29 -21M10 -18L30 -13', 2);

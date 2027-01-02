@@ -44,6 +44,9 @@ aims it, and the shape helpers draw on that context. Every drawing is code, bake
 - `hero.ts`: the hero in parts with joints (`HERO_PARTS`, `drawHeroPart`), dressed from `weapons.ts`,
   `armour.ts`, `helmets.ts`, `charms.ts` and `wings.ts`. The arm lies behind the sword's handle with
   only the fingers over it, and the head sits centred between the shoulders: the owner asked for both.
+- `gait.ts`: the walk. `legAt(phase)` gives a leg's hip and knee from key poses (`KEYS`), `sole` its lowest
+  point, which carries the body (`walk` in `scenes/Hero.ts`), and `STRIDE` the ground a stride covers, so
+  the feet don't slide. Change a pose and `rules.spec.ts` says whether `STRIDE` still fits.
 - `foes.ts`: `FOE_ART` by enemy, drawn for a `pose` (`step`, `arm`).
 - `worlds.ts`: each region's sky and its `far`, `near` and `ground` layers, `TILE` wide; every second
   tile is mirrored so the edges meet.
@@ -54,6 +57,8 @@ aims it, and the shape helpers draw on that context. Every drawing is code, bake
 - `GameScene.ts`: `layout()` picks the shape from `viewSize` (upright keeps the panel open under the
   world) and runs again on `resize`; it draws the HUD, plays the fight's events, and holds the
   dialogs (`dialog`: `away` or `journey`, the fight waits), toasts, autosave and trophies.
+- The speed button (`speed`, kept as `Save.speed`, one of `SPEEDS`) runs the fight and everyone's movement
+  that many times as fast; toasts and effects keep their time. Time away pays at 1x whatever it is set to.
 - `World.ts` scrolls the scenery, `Hero.ts` and `FoeView.ts` animate, `Panels.ts` draws Gear (with the
   choice of three), Skills and Awards (in pages), `ui.ts` the buttons and bars.
 
@@ -64,7 +69,7 @@ aims it, and the shape helpers draw on that context. Every drawing is code, bake
 - `window.game.scene.getScene('Game')` gives `fight` (with `save`), `dialog`, `W`, `H` and
   `ui.buttons`, each button's centre in view pixels by id: `skill-<id>`, `tab-gear`, `tab-skills`,
   `tab-awards`, `close`, `upgrade-<slot>`, `choose-<path>`, `back`, `train-<skill>`, `page-back`,
-  `page-next`, `journey`, `not-yet`, `set-out`, `ok`.
+  `page-next`, `speed`, `journey`, `not-yet`, `set-out`, `ok`.
 - The playthrough covers the first enemy, a well-timed skill, opening the gear and the first campfire
   where loot is sold, and buys nothing.
 

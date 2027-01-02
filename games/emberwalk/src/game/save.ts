@@ -5,6 +5,9 @@ import { ALL_STAGES } from './world';
 /** The hero's whole progress, saved under `emberwalk-save`. */
 export const SAVE_KEY = 'emberwalk-save';
 
+/** How fast the game can run. */
+export const SPEEDS = [1, 2, 4] as const;
+
 /** Everything counted over all journeys, for the achievements. */
 export const COUNTS = [
   'slain', 'bosses', 'metres', 'earned', 'changes', 'trained', 'perfect', 'falls', 'journeys', 'regions', 'slimes', 'tickles', 'sleeps',
@@ -31,6 +34,8 @@ export interface Save {
   awards: Record<string, number>;
   /** What the hero has been earning lately, a second, for the time away. */
   pace: { coins: number; xp: number; itemXp: number };
+  /** How fast the game runs, one of `SPEEDS`. */
+  speed: number;
   /** When the game last ran (`Date.now`), 0 before the first time. */
   seen: number;
 }
@@ -49,6 +54,7 @@ export function newSave(): Save {
     counts: Object.fromEntries(COUNTS.map((id) => [id, 0])) as Counts,
     awards: {},
     pace: { coins: 0, xp: 0, itemXp: 0 },
+    speed: 1,
     seen: 0,
   };
 }
@@ -68,6 +74,7 @@ export function readSave(raw: unknown): Save {
   save.stage = whole(r.stage, 0, ALL_STAGES - 1);
   save.journey = whole(r.journey);
   save.seen = num(r.seen);
+  save.speed = SPEEDS.find((speed) => speed === r.speed) ?? 1;
   for (const slot of SLOTS) {
     const item = r.gear?.[slot];
     if (!item) continue;
